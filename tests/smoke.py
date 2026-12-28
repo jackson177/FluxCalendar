@@ -1,0 +1,86 @@
+"""Exercise the actual Android WebView on an isolated emulator using sample plans."""
+from pathlib import Path
+import json,time,subprocess as sp,urllib.request,websocket
+out=Path('screens')
+out.mkdir(exist_ok=True)
+app='com.flux.calendar'
+def adb(*args):return sp.check_output(['adb',*map(str,args)],timeout=70)
+def shot(name):
+    time.sleep(.55)
+    (out/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
+def attach():
+    adb('shell','am','start','-W','-n',app+'/.MainActivity')
+    time.sleep(3)
+    pid=adb('shell','pidof',app).decode().strip()
+    adb('forward','tcp:9222','localabstract:webview_devtools_remote_'+pid)
+    for i in range(10):
+        pages=json.load(urllib.request.urlopen('http://127.0.0.1:9222/json'))
+        if pages:break
+        time.sleep(1)
+    return websocket.create_connection(pages[0]['webSocketDebuggerUrl'],suppress_origin=True,timeout=15)
+seq=0
+def js(s):
+    global seq
+    seq+=1
+    ws.send(json.dumps(dict(id=seq,method='Runtime.evaluate',params=dict(expression=s,returnByValue=True))))
+    while True:
+        r=json.loads(ws.recv())
+        if r.get('id')==seq:break
+    assert 'error' not in r and 'exceptionDetails' not in r['result'],str(r)[:500]
+    return r['result']['result'].get('value')
+def tap(a):
+    pos=js("""(()=>{let el=document.querySelector('[data-a="%s"]');el.scrollIntoView({block:'nearest'});let r=el.getBoundingClientRect();return [(r.x+r.width/2)/innerWidth,(r.y+r.height/2)*devicePixelRatio]})()"""%a)
+    adb('shell','input','tap',round(pos[0]*720),round(pos[1]+48))
+    time.sleep(.5)
+def click(a):
+    js('document.querySelector(\'[data-a="'+a+'"]\').click()')
+    time.sleep(.25)
+def check():
+    assert js('document.documentElement.scrollWidth<=innerWidth')
+    assert js('document.querySelector("main").scrollWidth<=innerWidth')
+try:
+    sp.run(['gradle','--stop'],timeout=90)
+    adb('shell','wm','size','720x1520')
+    adb('shell','wm','density','320')
+    adb('shell','cmd','uimode','night','yes')
+    adb('install','-g','app/build/outputs/apk/debug/app-debug.apk')
+    ws=attach()
+    shot('empty')
+    print(js('document.body.innerText'),flush=True)
+    assert js('nativeApp && document.querySelectorAll(".date").length>=28')
+    tap('new')
+    assert js('!!document.querySelector("#edit")')
+    js("""document.querySelector('#name').value='Product review';document.querySelector('#time').value='09:30';document.querySelector('#freq').value='3';document.querySelector('#cat').value='1';document.querySelector('#place').value='Studio';warning()""")
+    shot('editor')
+    click('save')
+    assert js("items.length===1")
+    ws.close()
+    time.sleep(1)
+    adb('shell','am','force-stop',app)
+    ws=attach()
+    assert js('items[0].name==="Product review"')
+    js("""[['Lunch with Noor',750,2,0],['Pick up prints',975,0,0],['Morning run',420,3,1],['Dinner with family',1080,2,3],['Book club',1020,0,5],['Birthday',540,4,7],['Team catch-up',660,1,2]].forEach(([name,time,cat,i])=>items.push({...newEvent(),id:uid(),name,time,cat,date:add(now(),i),task:time===975,all:name==='Birthday'}));save();render()""")
+    for i,n in enumerate(['month','week','day','year']):
+        click('mode:'+str(i));shot(n);check()
+    click('tab:1');shot('agenda');check()
+    click('tab:2');shot('tasks');check()
+    js('document.querySelector("[data-a^=tick]").click()')
+    click('filter:1')
+    assert js("document.body.innerText.includes('Pick up prints')")
+    click('tab:3');shot('menu');check()
+    click('theme:1');click('tab:0');click('mode:0');shot('light')
+    click('search')
+    js("document.querySelector('#query').value='Studio';document.querySelector('#query').oninput();document.querySelector('#matches button').click()")
+    shot('detail')
+    click('one')
+    js("document.querySelector('#name').value='Moved review'")
+    click('save')
+    assert js("onDay(now()).some(e=>e.name==='Moved review')&&!onDay(now()).some(e=>e.name==='Product review')")
+    click('slots');shot('free');click('close')
+    click('search');js("document.querySelector('#query').value='Moved review';document.querySelector('#query').oninput();document.querySelector('#matches button').click()")
+    click('delete');click('confirm')
+    assert js("!items.some(e=>e.name==='Moved review')")
+    shot('final')
+finally:
+    shot('last')
+    (out/'crashes.txt').write_bytes(adb('logcat','-b','crash','-d'))
