@@ -81,6 +81,13 @@ try:
     click('delete');click('confirm')
     assert js("!items.some(e=>e.name==='Moved review')")
     shot('final')
+    click('tab:3');click('theme:2');click('tab:0')
+    js("items=[{...newEvent(),id:uid(),name:'Team breakfast',date:add(now(),1),time:540}];items.push({...newEvent(),id:uid(),name:'Weekly planning',date:add(now(),1),time:600,freq:3,lead:10});save()")
+    assert 'com.flux.calendar.ALARM' in adb('shell','dumpsys','alarm').decode()
+    adb('shell','am','start','-W','-n',app+'/.WidgetCheck')
+    shot('widget')
+    adb('shell','uiautomator','dump','/sdcard/calendar.xml')
+    assert b'Weekly planning' in adb('exec-out','cat','/sdcard/calendar.xml')
 finally:
     shot('last')
     (out/'crashes.txt').write_bytes(adb('logcat','-b','crash','-d'))

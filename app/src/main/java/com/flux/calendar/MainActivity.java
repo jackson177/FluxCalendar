@@ -52,7 +52,40 @@ public final class MainActivity extends Activity {
             else finish();
         });
     }
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(request!=22||result!=RESULT_OK||data==null||data.getData()==null)return;
+        android.net.Uri uri=data.getData();
+        new Thread(()->{
+            try {
+                android.graphics.BitmapFactory.Options o=new android.graphics.BitmapFactory.Options();
+                o.inJustDecodeBounds=true;
+                try(java.io.InputStream in=getContentResolver().openInputStream(uri)){
+                    android.graphics.BitmapFactory.decodeStream(in,null,o);
+                }
+                o.inSampleSize=1;
+                while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>768)o.inSampleSize*=2;
+                o.inJustDecodeBounds=false;
+                android.graphics.Bitmap image;
+                try(java.io.InputStream in=getContentResolver().openInputStream(uri)){
+                    image=android.graphics.BitmapFactory.decodeStream(in,null,o);
+                }
+                if(image==null)throw new java.io.IOException();
+                java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
+                android.media.ThumbnailUtils.extractThumbnail(image,192,192).compress(android.graphics.Bitmap.CompressFormat.JPEG,92,out);
+                String encoded=android.util.Base64.encodeToString(out.toByteArray(),android.util.Base64.NO_WRAP);
+                runOnUiThread(()->page.evaluateJavascript("picked('"+encoded+"')",null));
+            }catch(Exception e){runOnUiThread(()->Toast.makeText(this,"Could not open photo",Toast.LENGTH_SHORT).show());}
+        }).start();
+    }
     final class LocalActions {
+        @JavascriptInterface public void photo(){
+            runOnUiThread(()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"),22));
+        }
+        @JavascriptInterface public void widget(String plans,boolean clock){
+            getSharedPreferences("reminders",0).edit().putString("widget",plans).putBoolean("clock",clock).apply();
+            AgendaWidget.refresh(MainActivity.this);
+        }
         @JavascriptInterface public boolean dark(){
             return (getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
         }
