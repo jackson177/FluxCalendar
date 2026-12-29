@@ -22,10 +22,18 @@ public final class Reminders extends BroadcastReceiver {
             JSONArray entries=new JSONArray(prefs(c).getString("list","[]"));
             for(int i=0;i<entries.length();i++){
                 JSONObject r=entries.getJSONObject(i);
-                long start=LocalDate.parse(r.getString("date")).atTime(LocalTime.ofSecondOfDay(60L*r.getInt("time"))).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
-                long at=start-r.getInt("lead")*60000L;
-                if(at>now)next=Math.min(next,at);
-                else if(fire && at>last && at>now-3600000L)notifyEvent(c,r.getString("id"),r.getString("name"),start);
+                LocalDate date=LocalDate.parse(r.getString("date"));
+                LocalDate today=LocalDate.now();
+                if(date.isBefore(today.minusDays(1)))date=today.minusDays(1);
+                int period=r.optInt("freq");
+                int limit=period==0?1:period==5?3000:period==4?192:21;
+                for(int day=0;day<limit;day++,date=date.plusDays(1)){
+                    if(!AgendaWidget.occurs(r,date))continue;
+                    long start=date.atTime(LocalTime.ofSecondOfDay(60L*r.getInt("time"))).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+                    long at=start-r.getInt("lead")*60000L;
+                    if(at>now){next=Math.min(next,at);break;}
+                    if(fire && at>last && at>now-3600000L)notifyEvent(c,r.getString("id"),r.getString("name"),start);
+                }
             }
         }catch(JSONException | DateTimeException ignored){}
         prefs(c).edit().putLong("last",now).apply();

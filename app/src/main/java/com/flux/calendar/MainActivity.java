@@ -78,7 +78,35 @@ public final class MainActivity extends Activity {
             }catch(Exception e){runOnUiThread(()->Toast.makeText(this,"Could not open photo",Toast.LENGTH_SHORT).show());}
         }).start();
     }
+    private int generation;
+    private boolean showing;
+    private void loadDevice(boolean enable,boolean ask){
+        final int id=++generation;
+        showing=enable;
+        if(!enable)return;
+        if(checkSelfPermission(android.Manifest.permission.READ_CALENDAR)!=0){
+            if(ask)requestPermissions(new String[]{android.Manifest.permission.READ_CALENDAR},11);
+            else page.evaluateJavascript("deviceResult(null)",null);
+            return;
+        }
+        new Thread(()->{
+            String result;
+            try{result=DeviceEvents.read(this).toString();}
+            catch(Exception ignored){result="null";}
+            final String payload=result;
+            runOnUiThread(()->{
+                if(id==generation&&!isDestroyed())page.evaluateJavascript("deviceResult("+payload+")",null);
+            });
+        }).start();
+    }
+    @Override protected void onResume(){
+        super.onResume();
+        if(showing && checkSelfPermission(android.Manifest.permission.READ_CALENDAR)==0)loadDevice(true,false);
+    }
     final class LocalActions {
+        @JavascriptInterface public void device(boolean enabled,boolean ask){
+            runOnUiThread(()->loadDevice(enabled,ask));
+        }
         @JavascriptInterface public void photo(){
             runOnUiThread(()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"),22));
         }
@@ -121,6 +149,7 @@ public final class MainActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] grants){
         super.onRequestPermissionsResult(request,permissions,grants);
+        if(request==11)loadDevice(true,false);
         if(request==10 && (grants.length==0||grants[0]!=0)) Toast.makeText(this,"Reminders need notification permission",Toast.LENGTH_LONG).show();
     }
 }
