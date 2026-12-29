@@ -8,7 +8,7 @@ public class WidgetCheck extends Activity {
         FrameLayout frame=new FrameLayout(this);
         float scale=getResources().getDisplayMetrics().density;
         FrameLayout.LayoutParams p=new FrameLayout.LayoutParams((int)(326*scale),(int)(150*scale),17);
-        frame.addView(AgendaWidget.views(this).apply(this,frame),p);
+        frame.addView(AgendaWidget.Companion.views(this).apply(this,frame),p);
         setContentView(frame);
     }
 }
