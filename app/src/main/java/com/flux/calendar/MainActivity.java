@@ -101,9 +101,14 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onResume(){
         super.onResume();
+        DateIcon.refresh(this);
         if(showing && checkSelfPermission(android.Manifest.permission.READ_CALENDAR)==0)loadDevice(true,false);
     }
     final class LocalActions {
+        @JavascriptInterface public void dateIcon(boolean value){
+            getSharedPreferences("appearance",0).edit().putBoolean("date",value).apply();
+            DateIcon.refresh(MainActivity.this);
+        }
         @JavascriptInterface public void device(boolean enabled,boolean ask){
             runOnUiThread(()->loadDevice(enabled,ask));
         }

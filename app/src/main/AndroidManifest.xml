@@ -6,10 +6,207 @@
         <receiver android:name=".AgendaWidget" android:label="Flux agenda" android:exported="false"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/widget"/></receiver>
         <receiver android:name=".Reminders" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/></intent-filter></receiver>
         <activity android:name=".MainActivity" android:exported="true" android:windowSoftInputMode="adjustResize" android:configChanges="keyboardHidden|orientation|screenSize">
+        </activity>
+        <receiver android:name=".DateIcon" android:exported="false">
+          <intent-filter>
+            <action android:name="android.intent.action.BOOT_COMPLETED"/>
+            <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+            <action android:name="android.intent.action.TIME_SET"/>
+            <action android:name="android.intent.action.DATE_CHANGED"/>
+            <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+          </intent-filter>
+        </receiver>
+        <activity-alias android:name=".Date0" android:targetActivity=".MainActivity" android:enabled="true" android:exported="true" android:icon="@mipmap/launcher">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias android:name=".Date1" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_1">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date2" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_2">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date3" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_3">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date4" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_4">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date5" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_5">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date6" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_6">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date7" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_7">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date8" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_8">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date9" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_9">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date10" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_10">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date11" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_11">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date12" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_12">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date13" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_13">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date14" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_14">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date15" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_15">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date16" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_16">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date17" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_17">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date18" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_18">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date19" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_19">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date20" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_20">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date21" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_21">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date22" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_22">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date23" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_23">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date24" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_24">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date25" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_25">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date26" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_26">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date27" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_27">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date28" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_28">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date29" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_29">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date30" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_30">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Date31" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/day_31">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
     </application>
 </manifest>
