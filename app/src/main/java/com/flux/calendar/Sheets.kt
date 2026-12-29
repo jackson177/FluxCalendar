@@ -140,11 +140,11 @@ fun Planner.pick(d:Day,action:(Day)->Unit){
   "accounts"->"Accounts & services";"faith"->"Observances & prayer";"privacy"->"Privacy & backups";"ai"->"Gemini"
   else->date.short
  }
- Box(M.fillMaxSize().background(Color.Black.copy(alpha=.533f)).pointerInput(Unit){detectTapGestures{close()}},Alignment.BottomCenter){
+ Box(M.fillMaxSize().background(Color.Black.copy(alpha=.533f)).statusBarsPadding().pointerInput(Unit){detectTapGestures{close()}},Alignment.BottomCenter){
   key(sheet){
    Column(M.widthIn(max=680.dp).fillMaxWidth().fillMaxHeight(if(search).9f else .95f).then(if(search)M else M.wrapContentHeight(Alignment.Bottom)).graphicsLayer{
     alpha=f.value;translationY=(1-f.value)*(if(search)50.dp else 13.dp).toPx();scaleX=if(search).96f+.04f*f.value else 1f;scaleY=scaleX
-   }.clip(RoundedCornerShape(topStart=32.dp,topEnd=32.dp)).background(C.bg).pointerInput(Unit){detectTapGestures{}}.padding(horizontal=16.dp)){
+   }.clip(RoundedCornerShape(topStart=32.dp,topEnd=32.dp)).background(C.bg).navigationBarsPadding().imePadding().pointerInput(Unit){detectTapGestures{}}.padding(horizontal=16.dp)){
     Column(M.fillMaxWidth().pointerInput(Unit){
      var dy=0f;detectVerticalDragGestures(onDragStart={dy=0f},onDragEnd={if(dy>90.dp.toPx())close()}){_,amount->dy+=amount}
     }){
@@ -157,11 +157,7 @@ fun Planner.pick(d:Day,action:(Day)->Unit){
     }
     Column(M.fillMaxWidth().weight(1f,fill=search).verticalScroll(rememberScrollState())){
      when(sheet){
-      "jump"->{
-       var target by remember{mutableStateOf(date)}
-       Select("",target.f("MM/dd/yyyy")){pick(target){target=it}}
-       gap();Action("Show date"){visit(target,if(mode==3)0 else mode)}
-      }
+      "jump"->JumpCalendar()
       "edit"->Editor()
       "detail"->Details()
       "quick"->Quick()
@@ -234,4 +230,73 @@ fun Planner.pick(d:Day,action:(Day)->Unit){
  Title(found.size.toString()+if(found.size==1)" match" else " matches")
  if(found.isEmpty())Panel{T("No results",17);small("Try another title, location or date range.")}
  found.forEachIndexed{i,(e,d)->Entry(e,d,i,found.size,search=true)}
+}
+
+
+@Composable fun Planner.JumpCalendar(){
+ var target by remember{mutableStateOf(date)}
+ var years by remember{mutableStateOf(false)}
+ var base by remember{mutableIntStateOf(target.year-5)}
+ val first=target.withDayOfMonth(1)
+ val rtl=pref.b("ar")
+ fun step(n:Int){
+  if(years)base=(base+n*12).coerceIn(1901,2188)
+  else target.plusMonths(n.toLong()).takeIf{it.year in 1901..2199}?.let{target=it}
+ }
+ Column(M.fillMaxWidth().background(C.hero,RoundedCornerShape(26.dp,26.dp,8.dp,8.dp)).padding(16.dp)){
+  T(target.f("EEE, MMM d, yyyy"),24,C.ink,lines=1)
+  if(dual)small(hijri(target).label,color=C.ink)
+ }
+ gap(4)
+ Column(M.fillMaxWidth().background(C.card,RoundedCornerShape(8.dp,8.dp,26.dp,26.dp)).padding(7.dp)){
+  Row(M.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
+   CircleButton(if(rtl)"right" else "left","Earlier",44,C.raised){step(-1)}
+   Chip(if(years)"$base – ${base+11}" else first.f("MMMM yyyy"),"calendar",active=years){
+    base=(target.year-5).coerceIn(1901,2188);years=!years
+   }
+   CircleButton(if(rtl)"left" else "right","Later",44,C.raised){step(1)}
+  }
+  gap(6)
+  if(years){
+   repeat(4){row->Row{
+    repeat(3){col->
+     val y=base+row*3+col
+     val active=y==target.year
+     Box(M.weight(1f).padding(3.dp).height(56.dp).clip(r(18)).background(if(active)C.accent else C.raised).press{
+      target=target.withYear(y);years=false
+     },Alignment.Center){T(y.toString(),16,if(active)C.on else C.fg)}
+    }
+   }}
+  }else{
+   Row{repeat(7){Box(M.weight(1f).height(28.dp),Alignment.Center){
+    T((if(rtl)"حنثرخجس" else "SMTWTFS")[(start+it)%7].toString(),12,C.muted)
+   }}}
+   val lead=(first.dayOfWeek.value-start+7)%7
+   Column(M.pointerInput(first){
+    var dx=0f
+    detectHorizontalDragGestures(onDragStart={dx=0f},onDragEnd={
+     if(kotlin.math.abs(dx)>42.dp.toPx())step(if((dx<0)!=rtl)1 else -1)
+    }){_,amount->dx+=amount}
+   }){
+    repeat(6){row->Row{
+     repeat(7){col->
+      val d=first.plusDays((row*7+col-lead).toLong())
+      val chosen=d==target
+      val available=d.year in 1901..2199
+      Box(M.weight(1f).height(43.dp).then(if(available)M.press(d.full){target=d} else M),Alignment.Center){
+       Box(M.size(32.dp,40.dp).background(if(chosen)C.accent else Color.Transparent,round)
+        .then(if(d==today&&!chosen)M.border(1.5.dp,C.accent,round) else M),Alignment.Center){
+        T(d.dayOfMonth.toString(),15,when{chosen->C.on;d.month!=first.month->C.muted.copy(alpha=.55f);wknd(d)->C.tones[2];else->C.fg})
+       }
+      }
+     }
+    }}
+   }
+  }
+ }
+ gap(12)
+ Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
+  Chip("Today","calendar"){target=today;years=false}
+  Box(M.weight(1f)){Action("Show date",wide=true){visit(target,if(mode==3)0 else mode)}}
+ }
 }

@@ -120,14 +120,18 @@ fun Planner.gridDates(first:Day):List<Day>{
  val b=first.plusMonths(1).minusDays(1).week(start)
  return a.range((b.toEpochDay()-a.toEpochDay()).toInt()+7)
 }
-@Composable fun Planner.CalendarPage(){
- Seg(listOf("Month","Week","Day","Year"),mode){mode=it;reset++}
+@Composable fun Planner.CalendarPage(fold:MonthFold,appear:Animatable<Float,AnimationVector1D>){
+ Seg(listOf("Month","Week","Day","Year"),mode){if(it!=mode){mode=it;reset++}}
+ Column(M.fillMaxWidth().graphicsLayer{
+  alpha=.35f+.65f*appear.value
+  translationY=10.dp.toPx()*(1f-appear.value)
+ }){
  val first=date.withDayOfMonth(1)
  val days=date.week(start).range(7)
  when(mode){
   0->{
    Banner(date.f("MMMM yyyy"),summary(first.range(date.lengthOfMonth()).flatMap{on(it)}))
-   Grid(gridDates(first));Dashboard()
+   Grid(gridDates(first),fold);Dashboard()
    val fade=remember(first){Animatable(1f)}
    var previous by remember(first){mutableStateOf(date)}
    LaunchedEffect(date){
@@ -173,27 +177,22 @@ fun Planner.gridDates(first:Day):List<Day>{
   }
   else->{
    val months=List(12){first.withMonth(it+1)}
-   val counts=months.map{it.range(it.lengthOfMonth()).count{d->on(d).isNotEmpty()}}
+   val busyDates=remember(date.year,schedule){months.flatMap{it.range(it.lengthOfMonth())}.filter{on(it).isNotEmpty()}.toSet()}
+   val counts=months.map{m->busyDates.count{it.month==m.month}}
    Banner(date.year.toString(),count(counts.sum(),"busy day")+" · Day "+date.dayOfYear)
    Swipe{Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
     months.chunked(if(LocalConfiguration.current.screenWidthDp>=540)3 else 2).forEach{pair->
      Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
       pair.forEach{month->Column(M.weight(1f).clip(r(20)).background(C.card).press{visit(month,0)}.padding(10.dp)){
        T(month.f("MMMM"),17);small(count(counts[month.monthValue-1],"busy day"));gap(8)
-       gridDates(month).chunked(7).forEach{row->Row{
-        row.forEach{d->
-         val busy=d.month==month.month&&on(d).isNotEmpty()
-         Box(M.weight(1f).height(18.dp).background(if(d==today)C.accent else if(busy)C.hero else Color.Transparent,round),Alignment.Center){
-          if(d.month==month.month)T(d.dayOfMonth.toString(),10,if(d==today)C.on else if(busy)C.ink else C.muted)
-         }
-        }
-       }}
+       MiniMonth(month,busyDates)
       }}
      }
     }
    }}
   }
  }
+}
 }
 @Composable fun Planner.AgendaPage(){
  val dates=date.range(31).filter{on(it).isNotEmpty()||dual&&hijri(it).event!=""}
@@ -207,8 +206,8 @@ fun Planner.gridDates(first:Day):List<Day>{
  if(dates.isEmpty()){gap();Empty("Nothing scheduled","Create your first event")}
  dates.forEach{d->
   Row(M.padding(vertical=12.dp).press{tab=0;visit(d,2)},verticalAlignment=Alignment.CenterVertically){T((if(d==today)"Today" else d.f("EEEE"))+" · "+d.short,17);IconPath("right")}
-  Box(M.fillMaxWidth().height(42.dp).clip(r(15)).press{tab=0;visit(d,2)}){
-   Art(landscapes[d.monthValue-1],M.fillMaxSize());Box(M.fillMaxSize().background(Brush.horizontalGradient(listOf(C.hero,Color.Transparent))))
+  Box(M.fillMaxWidth().height(50.dp).clip(r(15)).press{tab=0;visit(d,2)}){
+   Season(d,strip=true)
    T(d.f("MMMM"),17,C.ink,M.align(Alignment.CenterStart).padding(start=14.dp))
   }
   Moon(d,true)
@@ -254,7 +253,35 @@ fun Planner.gridDates(first:Day):List<Day>{
   val ordered=list.sortedWith(compareBy({it.first.num("rank",100000)},{-it.first.num("priority")}))
   val order=ordered.map{it.first}
   ordered.forEachIndexed{i,(e,d)->key(e.id,d){
-   Box(if(e.b("google"))M else TaskDrag(e,d,order)){Entry(e,d,i,list.size,true)}
+   Column(if(e.b("google"))M else TaskDrag(e,d,order)){Entry(e,d,i,list.size,true)}
   }}
+ }
+}
+
+
+// One draw pass per month keeps Year from composing hundreds of Text nodes.
+@Composable private fun Planner.MiniMonth(month:Day,busy:Set<Day>){
+ val colors=C
+ val current=today
+ val days=remember(month,start){gridDates(month)}
+ val rtl=pref.b("ar")
+ val paint=remember{android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{
+  textAlign=android.graphics.Paint.Align.CENTER
+  typeface=android.graphics.Typeface.DEFAULT_BOLD
+ }}
+ Canvas(M.fillMaxWidth().height(108.dp)){
+  val w=size.width/7
+  val h=size.height/6
+  paint.textSize=minOf(10.sp.toPx(),w*.72f)
+  val baseline=(paint.ascent()+paint.descent())/2
+  days.forEachIndexed{i,d->
+   if(d.month==month.month){
+    val x=((if(rtl)6-i%7 else i%7)+.5f)*w
+    val y=(i/7+.5f)*h
+    if(d==current||d in busy)drawCircle(if(d==current)colors.accent else colors.hero,minOf(w,h)*.48f,androidx.compose.ui.geometry.Offset(x,y))
+    paint.color=(if(d==current)colors.on else if(d in busy)colors.ink else colors.muted).toArgb()
+    drawContext.canvas.nativeCanvas.drawText(d.dayOfMonth.toString(),x,y-baseline,paint)
+   }
+  }
  }
 }

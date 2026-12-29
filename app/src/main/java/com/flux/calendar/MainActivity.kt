@@ -87,7 +87,6 @@ class Planner(val host:MainActivity){
  var sourceTasks=false
  var metric by mutableIntStateOf(0)
  var nowMinute by mutableIntStateOf(LocalTime.now().toSecondOfDay()/60)
- var scrollY by mutableIntStateOf(0)
  var dragDay by mutableStateOf<Day?>(null)
  var dragFrom=today
  var dragTo=today

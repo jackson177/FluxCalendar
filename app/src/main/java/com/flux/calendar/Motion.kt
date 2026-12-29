@@ -39,63 +39,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 
 val scenes=listOf("Snow peaks","Blossoms","Meadows","Showers","Wildflowers","Coast","Palms","Sunset","Harvest","Maples","Mist","Village")
-@Composable fun Planner.Season(){
- val month=date.monthValue
- val h=hijri(date)
- val special=h.m==9||h.m==10&&h.d<=3||h.m==12&&h.d in 10..13
- val motion=if(still)0f else rememberInfiniteTransition(label="Sky").animateFloat(0f,1f,infiniteRepeatable(tween(9500,easing=LinearEasing)),label="Drift").value
- val accent=C.accent
- val dark=C.dark
- val ink=C.ink
- val scroll=scrollY
- Crossfade(month,animationSpec=tween(ms(340)),label="Seasons"){m->
-  val sky=listOf("a3c6ea","f6bcca","a7dbc2","98bad4","fed19e","80d6e9","7cdbce","f39581","f5c786","eb9973","acb6cf","bccff5")[m-1]
-  Box(M.fillMaxSize().background(mix(hex(sky),accent,.22f))){
-   if(m !in 6..8)Art(landscapes[m-1],M.fillMaxSize().graphicsLayer{translationY=scroll.coerceAtMost(60)*.1f;scaleX=1.04f;translationX=sin(motion*6.28f)*5f})
-   Canvas(M.fillMaxSize()){
-    scale(size.width/330f,size.height/90f,Offset.Zero){
-     val leaf=hex(listOf("284766","773e64","39634c","30536b","386754","23647f","0b5657","713956","86483b","8a382a","445071","34466a")[m-1])
-     val sun=hex("ffe5a6")
-     if(m in 6..8){
-      drawCircle(sun,if(m==8)30f else 17f,Offset(237f,if(m==8)47f else 23f))
-      drawRect(if(m==8)hex("ad617d") else hex("408ca1"),Offset(0f,53f),Size(330f,37f))
-      repeat(9){i->val x=220+sin(motion*6.28f+i)*10;drawLine(sun.copy(alpha=.6f),Offset(x,55f+i*4),Offset(x+20,55f+i*4),1.5f)}
-      drawOval(leaf,Offset(96f,67f),Size(139f,60f))
-      if(m==7){
-       drawLine(leaf,Offset(191f,80f),Offset(206f,26f),6f)
-       repeat(6){rotate(it*54f,Offset(206f,26f)){drawOval(leaf,Offset(202f,20f),Size(34f,11f))}}
-      }else{
-       val sail=Path().apply{moveTo(194f,52f);lineTo(213f,22f);lineTo(213f,52f);close()}
-       drawPath(sail,Color.White);drawRoundRect(leaf,Offset(190f,54f),Size(34f,7f),CornerRadius(7f))
-      }
-     }
-     if(m in listOf(2,3,5,9,10)){
-      repeat(24){i->
-       val x=150f+i*47%181;val y=if(m==3||m==5)66f+i*7%24 else (i*17+90*motion)%90
-       val petal=when(m){2->hex("ffbfd4");3->hex("e9ff95");5->if(i%2==0)Color.White else hex("ff97a5");9->sun;else->hex("ff7a37")}
-       if(m==5||m==3){repeat(5){k->drawCircle(petal,2.1f,Offset(x+cos(k*1.256f)*3,y+sin(k*1.256f)*3))};drawCircle(sun,1.5f,Offset(x,y))}
-       else rotate(i*23f+motion*180f,Offset(x,y)){drawOval(petal,Offset(x,y),Size(6f,3.5f))}
-      }
-     }
-     if(m==4||m==1||m==12)repeat(45){i->
-      val x=152f+i*71%180;val y=(i*37+motion*180)%90
-      if(m==4)drawLine(Color.White.copy(alpha=.56f),Offset(x,y),Offset(x-3,y+7),1.2f)
-      else drawCircle(Color.White,1.2f,Offset(x,y))
-     }
-     if(m==12)repeat(3){i->
-      val x=170f+24*i;val y=53f+i%2*9
-      drawRect(leaf,Offset(x,y),Size(23f,20f))
-      drawPath(Path().apply{moveTo(x-3,y);lineTo(x+11,y-15);lineTo(x+26,y);close()},Color.White)
-      drawRect(sun,Offset(x+7,y+5),Size(6f,9f))
-     }
-     if(m==11)repeat(5){drawOval(Color.White.copy(alpha=.26f),Offset(110f+12*it+sin(motion*6.28f)*15,35f+10*it),Size(190f,19f))}
-     drawRect(if(dark)hex("122045").copy(alpha=.26f) else accent.copy(alpha=.06f))
-    }
-   }
-   if(special)Art(mosque,M.align(Alignment.BottomEnd).padding(end=55.dp).width(105.dp).fillMaxHeight(),ink)
-  }
- }
-}
 @Composable fun Planner.zoomable():Modifier=M.pointerInput(mode){
  awaitEachGesture{
   awaitFirstDown(false)

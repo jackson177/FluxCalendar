@@ -62,6 +62,11 @@ try:
     adb('install','-r','-g','app/build/outputs/apk/debug/app-debug.apk')
     start();shot('month')
     find('flux calendar')
+    click('Go to date');shot('jump');click('Later');shot('jump-next')
+    click('Today');click('Show date')
+    adb('shell','input','swipe',360,800,360,440,600);shot('fold')
+    adb('shell','input','swipe',360,440,360,1120,700);shot('unfold')
+    find('Month')
     for label in ['Week','Day','Year','Agenda','Tasks']:
         click(label);shot(label.lower())
     click('Lists');shot('lists');click('Close')
@@ -91,4 +96,3 @@ finally:
     shot('last')
     (out/'crashes.txt').write_bytes(adb('logcat','-b','crash','-d'))
     print(adb('logcat','-d','Flux:E','AndroidRuntime:E','*:S').decode()[-4000:])
-

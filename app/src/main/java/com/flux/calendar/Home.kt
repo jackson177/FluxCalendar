@@ -1,6 +1,11 @@
 package com.flux.calendar
 
 import android.content.*
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.SystemBarStyle
+import androidx.compose.ui.input.nestedscroll.*
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.geometry.Offset
 import android.os.*
 import android.view.HapticFeedbackConstants
 import android.widget.Toast
@@ -36,10 +41,10 @@ import org.json.JSONArray
 @Composable fun Planner.Root(){
  val dark=if(pref.num("theme")==0)isSystemInDarkTheme() else pref.num("theme")!=1
  val colors=remember(pref,dark){Palette(host,pref,dark)}
- SideEffect{
-  host.window.statusBarColor=colors.bg.toArgb()
-  host.window.navigationBarColor=colors.dock.toArgb()
-  host.window.decorView.systemUiVisibility=if(dark)0 else 8208
+ LaunchedEffect(dark){
+  val style=if(dark)SystemBarStyle.dark(0) else SystemBarStyle.light(0,0)
+  host.enableEdgeToEdge(style,style)
+  if(Build.VERSION.SDK_INT>=29)host.window.isNavigationBarContrastEnforced=false
  }
  LaunchedEffect(Unit){while(true){delay(15000);nowMinute=LocalTime.now().toSecondOfDay()/60;val d=Day.now();if(today!=d){if(date==today)date=d;today=d}}}
  CompositionLocalProvider(palette provides colors,planner provides this,LocalLayoutDirection provides if(pref.b("ar"))LayoutDirection.Rtl else LayoutDirection.Ltr){
@@ -60,20 +65,26 @@ import org.json.JSONArray
    while(true){delay(60000);if(pref.b("device"))loadDevice()}
   }
   LaunchedEffect(Unit){while(true){delay(1800000);refreshFeeds()}}
-  val scroll=rememberScrollState()
-  var mini by remember{mutableStateOf(false)}
-  LaunchedEffect(scroll){var prev=0;snapshotFlow{scroll.value}.collect{scrollY=it;mini=it>prev&&it>10;prev=it}}
+  val scroll=key(tab,mode){rememberScrollState()}
+  val fold=remember(reset,tab,mode,pref){MonthFold(ms(170))}
+  var mini by remember(scroll){mutableStateOf(false)}
+  LaunchedEffect(scroll){
+   var anchor=0
+   snapshotFlow{scroll.value}.collect{
+    if(it==0||kotlin.math.abs(it-anchor)>32){mini=it>anchor;anchor=it}
+   }
+  }
   LaunchedEffect(reset){scroll.scrollTo(0);mini=false}
-  val appear=remember{Animatable(1f)}
-  LaunchedEffect(tab,mode){if(!still){appear.snapTo(0f);appear.animateTo(1f,tween(ms(180)))}}
+  val appear=remember(tab,mode){Animatable(if(still)1f else 0f)}
+  LaunchedEffect(appear){appear.animateTo(1f,tween(ms(220),easing=LinearOutSlowInEasing))}
   BackHandler(sheet!=""||tab!=0||mode!=0){if(sheet!="")close() else{tab=0;mode=0;reset++}}
-  BoxWithConstraints(M.fillMaxSize().background(C.bg),contentAlignment=Alignment.TopCenter){
-   CompositionLocalProvider(compactWindow provides (maxHeight<=735.dp)){
-   Column(M.widthIn(max=680.dp).fillMaxSize().then(if(sheet!="")M.clearAndSetSemantics{} else M)){
+  BoxWithConstraints(M.fillMaxSize().background(C.bg).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),contentAlignment=Alignment.TopCenter){
+   CompositionLocalProvider(compactWindow provides (maxHeight<=790.dp)){
+   Column(M.widthIn(max=680.dp).fillMaxSize().statusBarsPadding().then(if(sheet!="")M.clearAndSetSemantics{} else M)){
     Header()
-    Column(M.weight(1f).fillMaxWidth().then(if(tab==0)zoomable() else M).graphicsLayer{alpha=.6f+.4f*appear.value;translationY=5.dp.toPx()*(1-appear.value)}.verticalScroll(scroll).padding(horizontal=15.dp)){
+    Column(M.weight(1f).fillMaxWidth().then(if(tab==0)zoomable().nestedScroll(fold) else M).graphicsLayer{alpha=if(tab==0)1f else .65f+.35f*appear.value}.verticalScroll(scroll).padding(horizontal=15.dp)){
      gap(4)
-     when(tab){0->CalendarPage();1->AgendaPage();2->TasksPage();else->MenuPage()}
+     when(tab){0->CalendarPage(fold,appear);1->AgendaPage();2->TasksPage();else->MenuPage()}
      gap(14)
     }
     if(tab!=3)Controls(mini)
@@ -98,7 +109,7 @@ import org.json.JSONArray
 }
 @Composable fun Planner.Nav(){
  val pos by animateFloatAsState(tab.toFloat(),tween(ms(285),easing=CubicBezierEasing(.22f,.7f,.18f,1f)),label="runner")
- BoxWithConstraints(M.fillMaxWidth().background(C.dock).padding(top=9.dp,bottom=10.dp)){
+ BoxWithConstraints(M.fillMaxWidth().background(C.dock).navigationBarsPadding().padding(top=9.dp,bottom=10.dp)){
   Box(M.offset(x=maxWidth*((pos+.5f)/4f)-29.dp).size(58.dp,32.dp).background(C.nav,round))
   Row{
    listOf("Calendar","Agenda","Tasks","Menu").forEachIndexed{i,s->
@@ -138,7 +149,7 @@ import org.json.JSONArray
  val hero=C.hero
  Box(M.fillMaxWidth().height(if(compact)71.dp else 84.dp).clip(RoundedCornerShape(25.dp,25.dp,8.dp,8.dp)).background(hero).press("Go to date"){open("jump")},Alignment.CenterStart){
   Season()
-  Box(M.fillMaxSize().background(Brush.horizontalGradient(0f to hero,.28f to hero,.68f to hero.copy(alpha=0f))))
+
   Column(M.padding(start=14.dp,end=if(arrows)82.dp else 10.dp)){
    T(label,(LocalConfiguration.current.screenWidthDp*.0565).toInt().coerceIn(19,25),C.ink,lines=1);gap(4);small(sub,color=C.ink.copy(alpha=.88f))
   }
@@ -150,21 +161,30 @@ import org.json.JSONArray
 }
 @Composable fun Planner.Swipe(body:@Composable ()->Unit){
  val f=remember{Animatable(1f)}
- LaunchedEffect(slide){if(slide>0&&!still){f.snapTo(0f);f.animateTo(1f,tween(ms(235),easing=CubicBezierEasing(.2f,.7f,.2f,1f)))}}
+ val initial=remember{slide}
+ LaunchedEffect(slide){if(slide!=initial&&!still){f.snapTo(0f);f.animateTo(1f,tween(ms(235),easing=CubicBezierEasing(.2f,.7f,.2f,1f)))}}
  Box(M.fillMaxWidth().graphicsLayer{alpha=.45f+.55f*f.value;translationX=direction*22.dp.toPx()*(1-f.value)}.pointerInput(Unit){
   var x=0f
   detectHorizontalDragGestures(onDragStart={x=0f},onDragEnd={if(kotlin.math.abs(x)>42.dp.toPx()){buzz();navigate(if((x<0)!=pref.b("ar"))1 else -1)}}){_,dx->x+=dx}
  }){body()}
 }
-@Composable fun Planner.Grid(allDays:List<Day>){
- val folded=mode==0&&scrollY>140&&!pref.b("fixedMonth")
- val days=if(folded)date.week(start).range(7) else allDays
+@Composable fun Planner.Grid(days:List<Day>, fold:MonthFold?=null){
  DisposableEffect(days){onDispose{days.forEach{cells.remove(it)}}}
- val height=when(pref.num("density")){1->40;2->60;else->51}
+ val height=when(pref.num("density")){1->46;2->60;else->51}
+ val rowHeight=if(dual)height.dp else if(compact)39.dp else 43.dp
+ val week=days.indexOf(date).coerceAtLeast(0)/7
+ val rows=days.size/7
+ val extent=with(LocalDensity.current){rowHeight.roundToPx()*(rows-1)}
+ SideEffect{fold?.limit=if(pref.b("fixedMonth"))0f else extent.toFloat()}
 
  Swipe{
-  Column(M.fillMaxWidth().animateContentSize(tween(ms(260))).background(C.card,RoundedCornerShape(8.dp,8.dp,26.dp,26.dp)).padding(horizontal=6.dp,vertical=if(compact)5.dp else 7.dp)){
+  Column(M.fillMaxWidth().background(C.card,RoundedCornerShape(8.dp,8.dp,26.dp,26.dp)).padding(horizontal=6.dp,vertical=if(compact)5.dp else 7.dp)){
    Weekdays()
+   Column(M.clipToBounds().layout{measurable,constraints->
+    val grid=measurable.measure(constraints)
+    val cut=(fold?.offset?.toInt()?:0).coerceIn(0,extent)
+    layout(grid.width,grid.height-cut){grid.place(0,-cut*week/maxOf(1,rows-1))}
+   }){
    days.chunked(7).forEach{row->Row(verticalAlignment=Alignment.CenterVertically){
     if(pref.b("weeks"))T(row[3].get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR).toString(),10,C.accent,M.width(17.dp))
     row.forEach{d->
@@ -173,25 +193,48 @@ import org.json.JSONArray
      val size by animateFloatAsState(if(a||d==today)1f else 0f,tween(ms(230)),label="day scale")
      val h=if(dual)hijri(d) else null
      val ink=if(a)C.on else if(d==today)C.accent else if(wknd(d))C.tones[2] else C.fg
-     Box(M.weight(1f).then(dayDrag(d)).height(if(dual)height.dp else if(compact)39.dp else 43.dp).alpha(if(mode==0&&d.month!=date.month).35f else 1f).press(d.full){
+     Box(M.weight(1f).then(dayDrag(d)).height(rowHeight).alpha(if(mode==0&&d.month!=date.month).35f else 1f).press(d.full){
       if(a&&mode==0)visit(d,2) else if(mode==0&&d.month==date.month)date=d else visit(d)
      },Alignment.Center){
-      Box(M.width(if(compact)36.dp else 39.dp).height(if(dual)(height-4).dp else 37.dp).scale(.78f+.22f*size).background(C.accent.copy(alpha=maxOf(if(d==dragDay).35f else 0f,progress)),cookie).then(if(d==today&&!a)M.border(1.5.dp,C.accent,round) else M))
+      Box(M.width(if(dual)34.dp else 30.dp).height(rowHeight-4.dp).scale(.78f+.22f*size).background(C.accent.copy(alpha=maxOf(if(d==dragDay).35f else 0f,progress)),round).then(if(d==today&&!a)M.border(1.5.dp,C.accent,round) else M))
       val list=on(d)
-      Column(M.offset(y=if(dual||list.isNotEmpty())(-3).dp else 0.dp),horizontalAlignment=Alignment.CenterHorizontally){
+      Column(M.offset(y=if(list.isNotEmpty()||!h?.event.isNullOrEmpty())(-3).dp else 0.dp),horizontalAlignment=Alignment.CenterHorizontally){
        T(d.dayOfMonth.toString(),16,ink)
        if(h!=null)T(h.d.toString(),11,ink.copy(alpha=.74f))
       }
-      Row(M.align(Alignment.BottomCenter).padding(bottom=6.dp),horizontalArrangement=Arrangement.spacedBy(2.dp)){
+      Row(M.align(Alignment.BottomCenter).padding(bottom=5.dp),horizontalArrangement=Arrangement.spacedBy(2.dp)){
        if(!h?.event.isNullOrEmpty())Box(M.size(4.dp).rotate(45f).background(ink))
        list.take(3).forEach{Box(M.size(4.dp).background(if(a)C.on else C.tones[it.cat],round))}
       }
      }
     }
    }}
+   }
   }
  }
 }
 @Composable fun Planner.Weekdays(){
  Row{if(pref.b("weeks"))gap(17);repeat(7){Box(M.weight(1f).height(if(compact)22.dp else 25.dp),Alignment.Center){T((if(pref.b("ar"))"حنثرخجس" else "SMTWTFS")[(start+it)%7].toString(),12,C.muted)}}}
+}
+
+
+// Consume only the distance hidden by the grid. The list takes the remainder.
+class MonthFold(private val duration:Int):NestedScrollConnection {
+ var offset by mutableFloatStateOf(0f)
+ var limit=0f
+  set(value){field=value;offset=offset.coerceIn(0f,value)}
+ private fun move(y:Float):Offset{
+  val before=offset
+  offset=(before-y).coerceIn(0f,limit)
+  return Offset(0f,before-offset)
+ }
+ override fun onPreScroll(available:Offset,source:NestedScrollSource)=move(minOf(0f,available.y))
+ override fun onPostScroll(consumed:Offset,available:Offset,source:NestedScrollSource)=move(maxOf(0f,available.y))
+ override suspend fun onPostFling(consumed:Velocity,available:Velocity):Velocity{
+  if(offset>0f&&offset<limit){
+   val target=if(offset>limit/2)limit else 0f
+   animate(offset,target,animationSpec=tween(duration)){v,_->offset=v.coerceIn(0f,limit)}
+  }
+  return Velocity.Zero
+ }
 }
