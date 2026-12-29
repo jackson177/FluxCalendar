@@ -2,9 +2,9 @@
 
 An offline Android planner with calendar, agenda and task views, recurring events, free time and local backups. System colors follow Flux Weather. All dates and times are local to the device.
 
-Open in Android Studio with SDK 35 and JDK 17, or use Gradle 8.9 to run `gradle assembleDebug`. Run `node tests/logic.cjs` with Node 22 or later.
+Open in Android Studio with SDK 35 and JDK 17, or use Gradle 8.9 to run `gradle assembleDebug`. Run `gradle testDebugUnitTest` for the Kotlin model and import tests.
 
-The app uses a local WebView with a bundled interface. It requests no Internet permission. Back up local items from Menu before clearing app storage or uninstalling.
+The app uses Kotlin, Jetpack Compose, Room, and Preferences DataStore. On first launch after upgrading, a read-only importer checks the old private local storage for events, settings and profile data. It requests no Internet permission. Back up local items from Menu before clearing app storage or uninstalling.
 
 ## Android features
 
@@ -16,7 +16,13 @@ The app uses a local WebView with a bundled interface. It requests no Internet p
 
 ## CI
 
-GitHub Actions tests the JS model and Android 15 WebView in an emulator. It verifies persistence across restart, task completion, one-occurrence edits, deletion, optional calendar access, alarm registration and a native widget render. Debugging and the widget test activity are limited to debug builds. Release signing uses repository secrets and checks the signed APK with apksigner.
+GitHub Actions runs Kotlin unit tests and an Android 15 upgrade test. The CI fixture builds the pinned 1.2.0 app in a separate worktree and populates it with sample data. The test then installs the new debug APK over it, checks migrated data through Android UI Automator, and exercises the Compose UI. Release signing uses repository secrets and verifies the APK with apksigner.
+
+## Calendar 1.2
+
+Menu → Import from Google accepts Calendar ICS, Tasks JSON and ZIP exports up to 8 MB uncompressed. Imports are one-time copies. Review selections before saving. Unsupported recurrence rules are skipped.
+
+The Islamic calendar uses Umm al-Qura dates with a local adjustment of up to two days in either direction. Observances are estimates. Planning hours control free-time suggestions.
 
 ## Calendar 1.1
 

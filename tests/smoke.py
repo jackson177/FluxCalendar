@@ -75,7 +75,7 @@ try:
     click('Add a title');adb('shell','input','text','NativePlan')
     click('Save');time.sleep(2)
     adb('shell','am','force-stop',app);start()
-    click('Search');adb('shell','input','text','NativePlan');time.sleep(.8);shot('saved');find('NativePlan')
+    click('Search');adb('shell','input','text','NativePlan');time.sleep(.8);shot('saved');find('1 match')
     assert 'com.flux.calendar.ALARM' in adb('shell','dumpsys','alarm').decode()
     adb('shell','am','start','-W','-n',app+'/.WidgetCheck');shot('widget')
 finally:

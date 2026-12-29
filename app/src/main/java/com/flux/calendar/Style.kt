@@ -39,7 +39,7 @@ fun r(n:Int)=RoundedCornerShape(n.dp)
 fun hex(s:String)=Color(android.graphics.Color.parseColor("#"+s))
 fun mix(a:Color,b:Color,p:Float)=Color(a.red+(b.red-a.red)*p,a.green+(b.green-a.green)*p,a.blue+(b.blue-a.blue)*p)
 val accents=listOf("c0c7cf","b2dfb5","ffc499","f5b8cf","b4ceff")
-class Palette(c:Context,p:J,val dark:Boolean){
+class Palette(private val c:Context,p:J,val dark:Boolean){
  val wall=Build.VERSION.SDK_INT>=31&&p.num("accent")==0
  val oled=p.num("theme")==3
  fun sys(id:Int,fallback:String)=if(wall)Color(c.getColor(id)) else hex(fallback)
