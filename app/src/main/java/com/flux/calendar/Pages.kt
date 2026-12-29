@@ -124,7 +124,13 @@ fun Planner.gridDates(first:Day):List<Day>{
  when(mode){
   0->{
    Banner(date.f("MMMM yyyy"),summary(first.range(date.lengthOfMonth()).flatMap{on(it)}))
-   Grid(gridDates(first));DayList()
+   Grid(gridDates(first))
+   val fade=remember(first){Animatable(1f)}
+   var previous by remember(first){mutableStateOf(date)}
+   LaunchedEffect(date){
+    if(previous!=date&&!still){previous=date;fade.snapTo(0f);fade.animateTo(1f,tween(200))}
+   }
+   Column(M.graphicsLayer{alpha=.5f+.5f*fade.value;translationY=(1-fade.value)*5.dp.toPx()}){DayList()}
   }
   1->{
    Banner(days.first().short+" – "+days.last().short,summary(days.flatMap{on(it)}))

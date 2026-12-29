@@ -50,7 +50,8 @@ import org.json.JSONArray
   val appear=remember{Animatable(1f)}
   LaunchedEffect(tab,mode){if(!still){appear.snapTo(0f);appear.animateTo(1f,tween(180))}}
   BackHandler(sheet!=""||tab!=0||mode!=0){if(sheet!="")close() else{tab=0;mode=0;reset++}}
-  Box(M.fillMaxSize().background(C.bg),contentAlignment=Alignment.TopCenter){
+  BoxWithConstraints(M.fillMaxSize().background(C.bg),contentAlignment=Alignment.TopCenter){
+   CompositionLocalProvider(compactWindow provides (maxHeight<=735.dp)){
    Column(M.widthIn(max=680.dp).fillMaxSize().then(if(sheet!="")M.clearAndSetSemantics{} else M)){
     Header()
     Column(M.weight(1f).fillMaxWidth().graphicsLayer{alpha=.6f+.4f*appear.value;translationY=5.dp.toPx()*(1-appear.value)}.verticalScroll(scroll).padding(horizontal=15.dp)){
@@ -62,6 +63,7 @@ import org.json.JSONArray
     Nav()
    }
    if(sheet!="")Overlay()
+   }
   }
  }
 }
@@ -105,7 +107,7 @@ import org.json.JSONArray
    if(e!=null&&tab!=2){T(d.short+" · "+time(e.time),12,C.muted,lines=1);T(e.title,15,lines=1)}
    else{T(if(tab==2)"Today" else d.short);T(if(tab==2)"Open calendar" else if(plans.isEmpty())"Find free time" else count(plans.size,"item")+" · Find time",12,C.muted,lines=1)}
   }
-  Row(M.height(54.dp).clip(RoundedCornerShape(20.dp,6.dp,6.dp,20.dp)).background(C.accent).press("Create"){edit()}.padding(horizontal=if(LocalConfiguration.current.screenWidthDp<=345)10.dp else 16.dp),verticalAlignment=Alignment.CenterVertically){
+  Row(M.height(54.dp).clip(RoundedCornerShape(20.dp,6.dp,6.dp,20.dp)).background(C.accent).press("Create"){edit()}.padding(horizontal=if(LocalConfiguration.current.screenWidthDp<=345)10.dp else 13.dp),verticalAlignment=Alignment.CenterVertically){
    IconPath("add",C.on)
    AnimatedVisibility(!mini,enter=expandHorizontally(tween(if(still)0 else 240)),exit=shrinkHorizontally(tween(if(still)0 else 240))){
     T(if(tab==2)"New task" else "New event",15,C.on,M.padding(start=5.dp),1)
@@ -121,7 +123,7 @@ import org.json.JSONArray
   Art(landscapes[date.monthValue-1],M.fillMaxSize())
   Box(M.fillMaxSize().background(Brush.horizontalGradient(0f to hero,.28f to hero,.68f to hero.copy(alpha=0f))))
   Column(M.padding(start=14.dp,end=if(arrows)82.dp else 10.dp)){
-   T(label,20,C.ink,lines=1);gap(4);small(sub,color=C.ink.copy(alpha=.88f))
+   T(label,(LocalConfiguration.current.screenWidthDp*.0565).toInt().coerceIn(19,25),C.ink,lines=1);gap(4);small(sub,color=C.ink.copy(alpha=.88f))
   }
   if(arrows)Row(M.align(Alignment.BottomEnd).padding(end=9.dp,bottom=8.dp)){
    CircleButton("left","Previous",36,C.bg){navigate(-1)};gap(3);CircleButton("right","Next",36,C.bg){navigate(1)}
@@ -151,7 +153,7 @@ import org.json.JSONArray
      Box(M.weight(1f).height(if(dual)51.dp else if(compact)39.dp else 43.dp).alpha(if(mode==0&&d.month!=date.month).35f else 1f).press(d.full){
       if(a&&mode==0)visit(d,2) else if(mode==0&&d.month==date.month)date=d else visit(d)
      },Alignment.Center){
-      Box(M.width(39.dp).height(if(dual)47.dp else 37.dp).scale(.78f+.22f*size).background(C.accent.copy(alpha=maxOf(if(d==today).14f else 0f,progress)),r(if(dual)16 else 30)))
+      Box(M.width(if(compact)36.dp else 39.dp).height(if(dual)47.dp else 37.dp).scale(.78f+.22f*size).background(C.accent.copy(alpha=maxOf(if(d==today).14f else 0f,progress)),r(if(dual)16 else 30)))
       val list=on(d)
       Column(M.offset(y=if(dual||list.isNotEmpty())(-3).dp else 0.dp),horizontalAlignment=Alignment.CenterHorizontally){
        T(d.dayOfMonth.toString(),16,ink)

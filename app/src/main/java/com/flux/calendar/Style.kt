@@ -62,14 +62,15 @@ class Palette(private val c:Context,p:J,val dark:Boolean){
 val palette=staticCompositionLocalOf<Palette>{error("Missing colors")}
 val C:Palette @Composable get()=palette.current
 val planner=staticCompositionLocalOf<Planner>{error("Missing planner")}
-val compact:Boolean @Composable get()=LocalConfiguration.current.screenHeightDp<=735
+val compactWindow=staticCompositionLocalOf{false}
+val compact:Boolean @Composable get()=compactWindow.current
 @Composable fun Modifier.press(name:String="",block:()->Unit):Modifier{
  val app=planner.current
  return this.then(if(name.isBlank())M else M.semantics{contentDescription=name}).clickable(role=Role.Button){app.buzz(name=="Save");block()}
 }
 @Composable fun T(s:String,n:Int=15,color:Color=C.fg,m:Modifier=M,lines:Int=2,bold:Boolean=true){
  Text(s,m,color=color,fontSize=n.sp,lineHeight=(n*1.3f).sp,fontWeight=if(bold)FontWeight.Bold else FontWeight.Medium,
-  letterSpacing=(if(n>=22)(-.06f) else (-.02f)).em,maxLines=lines,overflow=TextOverflow.Ellipsis,fontFamily=FontFamily.Default)
+  letterSpacing=(when{n>=22->-.065f;n>=19->-.045f;else->-.02f}).em,maxLines=lines,overflow=TextOverflow.Ellipsis,fontFamily=FontFamily.Default)
 }
 @Composable fun small(s:String,m:Modifier=M,color:Color=C.muted)=T(s,13,color,m,3,false)
 @Composable fun gap(n:Int=10)=Spacer(M.size(n.dp))
@@ -93,7 +94,7 @@ val compact:Boolean @Composable get()=LocalConfiguration.current.screenHeightDp<
 @Composable fun Chip(text:String,icon:String="",active:Boolean=false,tag:Boolean=false,choice:Boolean=false,action:()->Unit){
  val color=if(active)C.on else if(tag)C.muted else C.fg
  Row(M.clip(round).background(if(active)C.accent else if(tag||choice)C.card else C.raised).press(block=action).padding(horizontal=if(tag)11.dp else 14.dp,vertical=if(tag)6.dp else 10.dp),verticalAlignment=Alignment.CenterVertically){
-  if(icon!=""){IconPath(icon,color,18);gap(5)};T(text,if(tag)12 else 13,color,lines=1)
+  if(icon!=""){IconPath(icon,color,18);gap(5)};T(text,if(tag)12 else 13,color,lines=1,bold=!tag)
  }
 }
 @Composable fun Seg(labels:List<String>,choice:Int,action:(Int)->Unit){
@@ -106,7 +107,7 @@ val compact:Boolean @Composable get()=LocalConfiguration.current.screenHeightDp<
  }
 }
 @Composable fun Title(text:String,sub:String="",end:@Composable ()->Unit={}){
- Row(M.fillMaxWidth().padding(top=if(compact)9.dp else 16.dp,bottom=7.dp),verticalAlignment=Alignment.CenterVertically){
+ Row(M.fillMaxWidth().padding(top=if(compact)8.dp else 16.dp,bottom=if(compact)5.dp else 7.dp,start=2.dp),verticalAlignment=Alignment.CenterVertically){
   T(text,21);if(sub!=""){gap(5);small(sub)};Spacer(M.weight(1f));end()
  }
 }
