@@ -28,6 +28,12 @@ def js(s):
         if r.get('id')==seq:break
     assert 'error' not in r and 'exceptionDetails' not in r['result'],str(r)[:500]
     return r['result']['result'].get('value')
+def wait_for(expression):
+    deadline=time.monotonic()+10
+    while time.monotonic()<deadline:
+        if js(expression):return
+        time.sleep(.2)
+    raise AssertionError(expression)
 def tap(a):
     pos=js("""(()=>{let el=document.querySelector('[data-a="%s"]');el.scrollIntoView({block:'nearest'});let r=el.getBoundingClientRect();return [(r.x+r.width/2)/innerWidth,(r.y+r.height/2)*devicePixelRatio]})()"""%a)
     adb('shell','input','tap',round(pos[0]*720),round(pos[1]+48))
@@ -49,7 +55,7 @@ try:
     print(js('document.body.innerText'),flush=True)
     assert js('nativeApp && document.querySelectorAll(".date").length>=28')
     tap('new')
-    assert js('!!document.querySelector("#edit")')
+    wait_for('!!document.querySelector("#edit")')
     js("""document.querySelector('#name').value='Product review';document.querySelector('#time').value='09:30';document.querySelector('#freq').value='3';document.querySelector('#cat').value='1';document.querySelector('#place').value='Studio';warning()""")
     shot('editor')
     click('save')
@@ -70,7 +76,7 @@ try:
     click('tab:3');shot('menu');check()
     click('device')
     time.sleep(1)
-    assert js("pref.device===true && Array.isArray(deviceRows)")
+    wait_for("pref.device===true && Array.isArray(deviceRows) && deviceStatus.includes('device entries')")
     click('device')
     assert js("!pref.device && !deviceRows.length")
     click('theme:1');click('tab:0');click('mode:0');shot('light')
