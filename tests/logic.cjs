@@ -1,6 +1,6 @@
 const vm=require('vm'),fs=require('fs'),assert=require('node:assert/strict')
 const src=fs.readFileSync('app/src/main/assets/index.html','utf8').split('<script>')[1].split('</script>')[0];
-const nodes={},storage=new Map(),node=k=>nodes[k]??={style:{setProperty(){}},classList:{remove(){},toggle(){}},innerHTML:'',scrollTop:0,dataset:{},querySelectorAll(){return []},focus(){},value:''};
+const nodes={},storage=new Map(),node=k=>nodes[k]??={style:{setProperty(){}},dataset:{},classList:{remove(){},toggle(){}},innerHTML:'',scrollTop:0,dataset:{},querySelectorAll(){return []},focus(){},value:''};
 const ctx=vm.createContext({crypto:globalThis.crypto,location:{search:''},matchMedia:()=>({matches:true,addEventListener(){}}),setInterval(){},setTimeout(){},clearTimeout(){},localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},document:{querySelector:node,body:node('body'),addEventListener(){}}});
 vm.runInContext(src,ctx);const run=s=>vm.runInContext(s,ctx);
 let pass=0;function ok(expr){assert.ok(run(expr),expr);pass++}
@@ -21,4 +21,5 @@ ok('onDay(now()).length===1')
 run("act('backup');$('#data').value=JSON.stringify(items);restore()");ok('items.length===2')
 run("act('view:test:'+now());act('delete');act('confirm')");ok('items.length===1')
 run("items.push({...newEvent(),time:540,len:540,id:'all'});");ok('slots(now()).length===0')
+run("items.push({...newEvent(),id:'check',task:true,name:'List',steps:['One','Two']});act('view:check:'+now());act('step:0')");ok("current.e.checked[now()][0]===0");run("act('tomorrow')");ok("current.e.checked[add(now(),1)][0]===0");ok("!current.e.checked[now()]")
 console.log(pass,'checks passed')

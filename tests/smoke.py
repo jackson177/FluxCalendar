@@ -82,6 +82,17 @@ try:
     click('taskgroup:star')
     assert js("document.body.innerText.includes('Pick up prints')")
     click('taskgroup:all')
+    js("document.querySelector('.taskrow .fill').click()")
+    click('edit')
+    js("document.querySelector('#steps').value='Confirm size\\nCollect package'")
+    click('save')
+    js("document.querySelector('.taskrow .fill').click()")
+    click('step:0')
+    assert js("document.querySelector('#checks').innerText.includes('1 of 2')")
+    shot('checklist')
+    click('tomorrow')
+    assert js("items.find(e=>e.task).date===add(now(),1)")
+    shot('task-moved')
     js('document.querySelector("[data-a^=tick]").click()')
     click('filter:1')
     assert js("document.body.innerText.includes('Pick up prints')")
@@ -133,6 +144,21 @@ try:
     adb('shell','input','swipe',360,1300,360,200,550)
     time.sleep(1)
     shot('drawer')
+    if adb("shell","getprop","ro.kernel.qemu").strip()==b"1" or "emulator" in adb("get-serialno").decode():
+        original=adb('shell','getprop','persist.sys.timezone').decode().strip() or 'UTC'
+        localday=adb('shell','date','+%d').strip()
+        try:
+            for area in ['Pacific/Kiritimati','Pacific/Honolulu','Etc/GMT+12']:
+                print(adb('shell','cmd','alarm','set-timezone',area))
+                time.sleep(2)
+                newday=adb('shell','date','+%d').strip()
+                if newday!=localday:break
+            assert newday!=localday, 'Emulator timezone did not change date'
+            time.sleep(3)
+            assert alias().endswith('.Date'+str(int(newday))),alias()
+            shot('rollover')
+        finally:
+            adb('shell','cmd','alarm','set-timezone',original)
 finally:
     shot('last')
     (out/'crashes.txt').write_bytes(adb('logcat','-b','crash','-d'))

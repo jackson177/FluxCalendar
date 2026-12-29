@@ -17,3 +17,9 @@ The app uses a local WebView with a bundled interface. It requests no Internet p
 ## CI
 
 GitHub Actions tests the JS model and Android 15 WebView in an emulator. It verifies persistence across restart, task completion, one-occurrence edits, deletion, optional calendar access, alarm registration and a native widget render. Debugging and the widget test activity are limited to debug builds. Release signing uses repository secrets and checks the signed APK with apksigner.
+
+## Calendar 1.1
+
+The daily date icon activates on first launch and follows local time. Android can defer background updates, and some launchers cache icons or reset pinned shortcuts on alias changes. Menu → Daily launcher icon switches to a fixed icon. The calendar button beside New event always jumps to today.
+
+Star a task to keep it in the Starred filter. The task editor accepts one checklist step per line. Repeat occurrences track their own checklists. Changing the checklist or repeat schedule resets the step history. Search includes hidden calendars. Switch the time filter from Any time to see individual occurrences.

@@ -28,7 +28,7 @@ nav .active svg+svg{opacity:1;transform:scale(1.05)}
 .date,.date.chosen{position:relative;background:none;color:var(--fg);height:43px;gap:0;isolation:isolate}
 .date>span:first-child{height:32px;width:34px;border-radius:50%}
 .date:before{content:'';position:absolute;z-index:-1;width:39px;height:39px;border-radius:50%;background:var(--accent);opacity:0;transition:opacity .19s,transform .23s, border-radius .2s;transform:scale(.78)}
-.date.chosen:before{opacity:1;transform:scale(1);border-radius:15px 15px 15px 5px}
+.date.chosen:before{opacity:1;transform:scale(1);border-radius:50%}
 .date.chosen{color:var(--on)}.date.chosen.today span:first-child{box-shadow:none}.date .dots{position:absolute;bottom:5px;height:4px}.dots .dot{width:4px;height:4px}.date:has(.dot)>span:first-child{transform:translateY(-3px)}
 .date.today:not(.chosen)>span:first-child{box-shadow:none;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 .date.today:not(.chosen):before{opacity:.14;transform:none}
@@ -82,7 +82,12 @@ let deviceRows=[],deviceStatus='';
 let items=read('events',[]),pref=read('prefs',{theme:0,start:1,clock:false,hidden:[],accent:0}),selected=now(),tab=0,mode=0,filter=0,query='',editId='',current=null;
 const repeats=['Never','Daily','Weekdays','Weekly','Monthly','Yearly'],cats=['Personal','Work','Family','Health','Celebration'],symbols=['person','work','heart','task','star'];
 function occurs(e,s){if(s<e.date||e.until&&s>e.until||e.skip?.includes(s))return false;if(s===e.date)return true;switch(e.freq){case 1:return true;case 2:return date(s).getDay()%6!==0;case 3:return date(s).getDay()===date(e.date).getDay();case 4:return s.slice(-2)===e.date.slice(-2);case 5:return s.slice(5)===e.date.slice(5);default:return false}}
-const visible=()=>items.filter(e=>!pref.hidden.includes(e.cat)).concat(deviceRows),onDay=s=>visible().filter(e=>occurs(e,s)).sort((a,b)=>Number(b.all)-Number(a.all)||a.time-b.time), week=s=>add(s,-((date(s).getDay()+7-pref.start)%7)),time=n=>pref.clock?pad(Math.floor(n/60)%24)+':'+pad(n%60):(Math.floor(n/60)%12||12)+':'+pad(n%60)+(n%1440<720?' AM':' PM');
+let dayIndex=null;
+function indexed(s){
+ if(!dayIndex)return visible().filter(e=>occurs(e,s));
+ return [...(dayIndex.singles.get(s)||[]),...dayIndex.series].filter(e=>occurs(e,s))
+}
+const visible=()=>items.filter(e=>!pref.hidden.includes(e.cat)).concat(deviceRows),onDay=s=>indexed(s).sort((a,b)=>Number(b.all)-Number(a.all)||a.time-b.time), week=s=>add(s,-((date(s).getDay()+7-pref.start)%7)),time=n=>pref.clock?pad(Math.floor(n/60)%24)+':'+pad(n%60):(Math.floor(n/60)%12||12)+':'+pad(n%60)+(n%1440<720?' AM':' PM');
 const times=e=>e.all?'All day':time(e.time)+(e.task?'':' – '+time(e.time+e.len)+(e.time+e.len>=1440?' (+1 day)':''));
 let timer;function toast(t){clearTimeout(timer);$('#toast').textContent=t;timer=setTimeout(()=>$('#toast').textContent='',2800)}
 function save(prompt=false){try{localStorage.setItem('events',JSON.stringify(items));localStorage.setItem('prefs',JSON.stringify(pref));reminders(prompt);return true}catch{toast('Storage full. Changes are temporary.');return false}}
@@ -211,7 +216,7 @@ function calendar(){
   body='<div class="split" id="swipe">'+Array.from({length:12},(_,i)=>{
     const t=year+'-'+pad(i+1)+'-01',g=grid(t,true),n=(g.match(/hasPlan/g)||[]).length;busy+=n;
     return '<button class="miniMonth" data-a="month:'+t+'"><h3>'+fmt(t,{month:'long'})+'</h3><small>'+countText(n,'busy day')+'</small>'+g+'</button>'}).join('')+'</div>';
-  details=countText(busy,'busy day')+' · '+(Math.floor((date(selected)-date(year+'-01-01'))/86400000)+1)+' days in'
+  details=countText(busy,'busy day')+' · '+'Day '+(Math.round((date(selected)-date(year+'-01-01'))/86400000)+1)
  }else if(mode===0){
   const list=[];for(let t=first;t<shift(first,1);t=add(t,1))list.push(...onDay(t));
   details=summaryRows(list);
@@ -240,7 +245,7 @@ function tasksView(){
   if(taskGroup==='star'&&!e.star||taskGroup==='today'&&s!==now()||taskGroup==='late'&&s>=now()||taskGroup==='repeat'&&!e.freq)continue;
   let title=taskSort?cats[e.cat]:s<now()?'Overdue':s===now()?'Today':s===add(now(),1)?'Tomorrow':s<=add(now(),7)?'Next 7 days':'Later';
   if(!groups.has(title))groups.set(title,[]);
-  groups.get(title).push('<div class="item taskrow '+(closed?'done':'')+'" '+tint(e.cat)+'>'+btn('tick:'+e.id+':'+s,closed?'Reopen':'Complete task',closed?'check':'circle','medal')+'<button class="fill" data-a="view:'+e.id+':'+s+'"><b>'+esc(e.name)+'</b><small>'+short(s)+' · '+(e.all?'All day':time(e.time))+' · '+cats[e.cat]+'</small></button>'+btn('star:'+e.id,e.star?'Unstar':'Star task','star',e.star?'icon marked':'icon')+'</div>')
+  groups.get(title).push('<div class="item taskrow '+(closed?'done':'')+'" '+tint(e.cat)+'>'+btn('tick:'+e.id+':'+s,closed?'Reopen':'Complete task',closed?'check':'circle','medal')+'<button class="fill" data-a="view:'+e.id+':'+s+'"><b>'+esc(e.name)+'</b><small>'+short(s)+' · '+(e.all?'All day':time(e.time))+' · '+cats[e.cat]+'</small>'+(e.steps?.length?'<small>'+(e.checked?.[s]?.length||0)+' of '+e.steps.length+' steps</small>':'')+'</button>'+btn('star:'+e.id,e.star?'Unstar':'Star task','star',e.star?'icon marked':'icon')+'</div>')
  }
  for(const [name,list] of groups)content+='<div class="between title"><h3>'+name+'</h3><small>'+list.length+'</small></div><div class="stack">'+list.join('')+'</div>';
  return content+(groups.size?'':empty('All clear','Add a task or change filters'))
@@ -271,19 +276,33 @@ function intervals(s,ignore=''){
 let result=[];for(const day of [add(s,-1),s])for(const e of onDay(day)){if(e.id===ignore||e.task)continue;let a=(day===s?0:-1440)+(e.all?0:e.time),b=a+(e.all?1440:e.len);if(b>0)result.push([a,b,e.name])}return result.sort((a,b)=>a[0]-b[0])}
 function slots(s){let p=540,free=[];for(const [a,b] of [...intervals(s),[1080,1080]]){if(Math.min(a,1080)-p>=30)free.push([p,Math.min(a,1080)]);p=Math.max(b,p);if(p>=1080)break}return free}
 function freePanel(){let free=slots(selected);return '<div class="title"><h2>Find time</h2><small>Open blocks of 30 min or more · 9 am – 6 pm</small></div><div class="stack">'+(free.map(([a,b])=>'<button class="item" data-a="book:'+a+':'+b+'"><span class="medal">'+ic('clock')+'</span><span class="fill"><b>'+time(a)+' – '+time(b)+'</b><small>'+(b-a)+' min available</small></span>'+ic('add')+'</button>').join('')||'<p class="panel">No open blocks in these hours.</p>')+'</div>'}
-function agenda(tasks){
-let start=tasks?now():selected,days=[],done=0,total=0;
-for(let i=0;i<31;i++){let t=add(start,i),rows=onDay(t).filter(e=>!tasks||e.task);if(tasks){total+=rows.length;done+=rows.filter(e=>e.done?.includes(t)).length;rows=rows.filter(e=>filter===2||Number(!!e.done?.includes(t))===filter)}if(rows.length)days.push('<div class="title"><button data-a="focus:'+t+'"><h3>'+(t===now()?'Today':fmt(t,{weekday:'long'}))+' · '+short(t)+'</h3>'+ic('right')+'</button></div><div class="stack">'+rows.map(e=>entry(e,t)).join('')+'</div>')}
-let late=tasks?visible().filter(e=>e.task&&!e.freq&&e.date<now()&&!e.done?.includes(e.date)):[];
-return '<div class="hero between"><div class="fill"><small>'+(tasks?'Tasks · Next 31 days':short(start)+' – '+short(add(start,30)))+'</small><strong>'+(tasks?done+' of '+total:days.length+' busy day'+(days.length===1?'':'s'))+'</strong>'+(tasks?'<div class="space"></div><div class="progress"><div style="width:'+(total?100*done/total:0)+'%"></div></div>':'<small>Agenda · 31 days</small>')+'</div>'+landscape(selected)+'</div><div class="space"></div>'+(tasks?seg('filter',['Open','Done','All'],filter):'<div class="between">'+btn('earlier','Earlier','left','round')+'<button class="pill" data-a="jump">'+ic('calendar')+' '+long(start)+'</button>'+btn('later','Later','right','round')+'</div>')+(late.length&&filter!==1?'<h3 class="title error">Overdue</h3><div class="stack">'+late.map(e=>entry(e,e.date)).join('')+'</div>':'')+(days.join('')||'<div class="space"></div>'+empty(tasks?'No tasks here':'Nothing scheduled',tasks?'Add a new task':'Create your first event'))}
+function agenda(){
+ let days=[],start=selected,rows=[];
+ for(let i=0;i<31;i++){
+  const t=add(start,i),list=onDay(t);if(!list.length)continue;
+  rows.push(...list);
+  days.push('<div class="title"><button data-a="focus:'+t+'"><h3>'+(t===now()?'Today':fmt(t,{weekday:'long'}))+' · '+short(t)+'</h3>'+ic('right')+'</button></div><div class="stack">'+list.map(e=>entry(e,t)).join('')+'</div>')
+ }
+ return banner(countText(days.length,'busy day'),summaryRows(rows),start)+'<div class="space"></div><div class="between">'+btn('earlier','Earlier','left','round')+'<button class="pill" data-a="jump">'+ic('calendar')+' '+short(start)+' – '+short(add(start,30))+'</button>'+btn('later','Later','right','round')+'</div>'+(days.join('')||'<div class="space"></div>'+empty('Nothing scheduled','Create your first event'))
+}
+function checklist(e,s){
+ const steps=e.steps||[],checked=e.checked?.[s]||[];
+ if(!steps.length)return '';
+ return '<div class="between title"><h3>Checklist</h3><small>'+checked.length+' of '+steps.length+'</small></div><div class="stack">'+steps.map((step,i)=>'<button data-a="step:'+i+'" class="item '+(checked.includes(i)?'done':'')+'">'+ic(checked.includes(i)?'task':'circle')+'<b>'+esc(step)+'</b></button>').join('')+'</div>'
+}
 function menu(){return '<div class="hero between"><div><small>On this device</small><strong>My calendar</strong><p>'+items.length+' saved items</p></div>'+art()+'</div><h2 class="title">Calendars</h2><div class="stack">'+cats.map((c,i)=>'<button class="item" data-a="hide:'+i+'" '+tint(i)+'><span class="medal">'+ic(symbols[i])+'</span><span class="fill"><b>'+c+'</b><small>'+items.filter(e=>e.cat===i).length+' items</small></span>'+ic(pref.hidden.includes(i)?'circle':'check')+'</button>').join('')+'</div>'+deviceButton()+'<h2 class="title">Appearance</h2>'+(nativeApp?'<button class="item" style="border-radius:24px;margin-bottom:9px" data-a="dateicon">'+dateBadge()+'<div class="fill"><b>Daily launcher icon</b><small>Some launchers may reset shortcuts</small></div>'+ic(pref.fixed?'circle':'check')+'</button>':'')+seg('theme',['System','Light','Dark','OLED'],pref.theme)+'<div class="panel title"><h3>Accent</h3><div class="space"></div><div class="between">'+['#c0c7cf','#b2dfb5','#ffc499','#f5b8cf','#b4ceff'].map((c,i)=>'<button aria-label="'+['Wallpaper','Mint','Peach','Rose','Blue'][i]+'" data-a="accent:'+i+'" class="swatch" style="--tone:'+c+';color:#21242a">'+(pref.accent===i?ic('check'):i===0?ic('spark'):'')+'</button>').join('')+'</div><small style="margin-top:10px">'+['Wallpaper on Android 12+','Mint','Peach','Rose','Blue'][pref.accent]+'</small></div><h3 class="title">Start week on</h3>'+seg('start',['Sun','Mon','Sat'],[0,1,6].indexOf(pref.start))+'<h3 class="title">Time format</h3>'+seg('clock',['12 hour','24 hour'],Number(pref.clock))+'<h2 class="title">Data</h2><div class="stack"><button class="item" data-a="backup">'+ic('backup')+' Backup & restore</button><button class="item" data-a="search">'+ic('search')+' Search all saved items</button></div><div class="space"></div><small>Flux Calendar 1.1 · Offline edition</small>'}
 let priorPage='';
 function render(reset=false){
 const page=tab+'-'+mode;const motion=priorPage!==page;priorPage=page;
 let offset=reset?0:main.scrollTop;theme();
 patch($('header'),dateBadge()+'<h1 class="fill">flux '+['calendar','agenda','tasks','menu'][tab]+'</h1>'+btn('search','Search','search','round')+(avatar?'<button class="round profile" data-a="profile"><img class="avatar" alt="Profile" src="'+avatar+'"></button>':pref.name?'<button class="round profile" data-a="profile">'+esc([...pref.name][0].toUpperCase())+'</button>':btn('profile','Profile','person','round profile')));
-patch(main,tab===0?calendar():tab===3?menu():tab===2?tasksView():agenda(false));
-dock();
+dayIndex={series:[],singles:new Map()};
+for(const event of visible()){
+ if(event.freq)dayIndex.series.push(event);
+ else {if(!dayIndex.singles.has(event.date))dayIndex.singles.set(event.date,[]);dayIndex.singles.get(event.date).push(event)}
+}
+patch(main,tab===0?calendar():tab===3?menu():tab===2?tasksView():agenda());
+dayIndex=null;dock();
 patch($('.jump'),dateBadge());
 let anchor=tab===2?now():selected, plans=onDay(anchor);
 let sm=$('#summary');if(sm){
@@ -307,10 +326,10 @@ function options(values,n){return values.map((v,i)=>'<option value="'+i+'" '+(n=
 function newEvent(s=selected){return {name:'',date:s,time:Math.min(1380,(new Date().getHours()+1)*60),len:60,place:'',notes:'',task:tab===2,all:false,freq:0,cat:0,until:'',done:[],skip:[]}}
 function editor(e,one=null){splitFrom=one;
 editId=e.id||'';
-sheet(editId?(e.freq?'Edit series':'Edit item'):'Create','<form id="edit"><input id="name" aria-label="Title" placeholder="Add a title" required maxlength="140" value="'+esc(e.name)+'"><div class="space"></div>'+seg('kind',['Event','Task'],+e.task)+'<div class="between"><label for="day">Date</label><label class="row">All day <input id="all" type="checkbox" '+(e.all?'checked':'')+'></label></div><input id="day" type="date" value="'+e.date+'" min="1901-01-01" max="2199-12-31" required><div class="row" id="timing"><div class="fill"><label for="time">Starts</label><input type="time" id="time" value="'+pad(Math.floor(e.time/60))+':'+pad(e.time%60)+'" required></div><div id="duration" class="fill"><label for="len">Minutes</label><input type="number" id="len" min="1" max="1440" required value="'+e.len+'"></div></div><div id="warning" class="small error"></div><div class="row"><div class="fill"><label for="cat">Calendar</label><select id="cat">'+options(cats,e.cat)+'</select></div><div class="fill"><label for="freq">Repeat</label><select id="freq">'+options(repeats,e.freq)+'</select></div></div><div id="end"><label for="until">Repeat until · optional</label><input type="date" id="until" value="'+e.until+'" max="2199-12-31"></div>'+(nativeApp?'<label for="lead">Reminder · all-day items start at 9 am</label><select id="lead">'+options(['None','At start','5 minutes before','10 minutes before','30 minutes before','1 hour before','1 day before'],[-1,0,5,10,30,60,1440].indexOf(e.lead??-1))+'</select>':'')+'<label for="place">Location</label><input id="place" maxlength="180" value="'+esc(e.place)+'" placeholder="Place or meeting link"><label for="notes">Notes</label><textarea id="notes" maxlength="4000" rows="3" placeholder="Add details">'+esc(e.notes)+'</textarea><div class="space"></div><button class="action" style="width:100%">Save</button></form>','<button class="action" data-a="save">Save</button>');
+sheet(editId?(e.freq?'Edit series':'Edit item'):'Create','<form id="edit"><input id="name" aria-label="Title" placeholder="Add a title" required maxlength="140" value="'+esc(e.name)+'"><div class="space"></div>'+seg('kind',['Event','Task'],+e.task)+'<div class="between"><label for="day">Date</label><label class="row">All day <input id="all" type="checkbox" '+(e.all?'checked':'')+'></label></div><input id="day" type="date" value="'+e.date+'" min="1901-01-01" max="2199-12-31" required><div class="row" id="timing"><div class="fill"><label for="time">Starts</label><input type="time" id="time" value="'+pad(Math.floor(e.time/60))+':'+pad(e.time%60)+'" required></div><div id="duration" class="fill"><label for="len">Minutes</label><input type="number" id="len" min="1" max="1440" required value="'+e.len+'"></div></div><div id="warning" class="small error"></div><div class="row"><div class="fill"><label for="cat">Calendar</label><select id="cat">'+options(cats,e.cat)+'</select></div><div class="fill"><label for="freq">Repeat</label><select id="freq">'+options(repeats,e.freq)+'</select></div></div><div id="end"><label for="until">Repeat until · optional</label><input type="date" id="until" value="'+e.until+'" max="2199-12-31"></div>'+(nativeApp?'<label for="lead">Reminder · all-day items start at 9 am</label><select id="lead">'+options(['None','At start','5 minutes before','10 minutes before','30 minutes before','1 hour before','1 day before'],[-1,0,5,10,30,60,1440].indexOf(e.lead??-1))+'</select>':'')+'<div id="stepsWrap"><label for="steps">Checklist · one step per line</label><textarea id="steps" maxlength="1600" rows="3" placeholder="Break this task into steps">'+esc((e.steps||[]).join('\n'))+'</textarea></div><label for="place">Location</label><input id="place" maxlength="180" value="'+esc(e.place)+'" placeholder="Place or meeting link"><label for="notes">Notes</label><textarea id="notes" maxlength="4000" rows="3" placeholder="Add details">'+esc(e.notes)+'</textarea><div class="space"></div><button class="action" style="width:100%">Save</button></form>','<button class="action" data-a="save">Save</button>');
 $('#edit').dataset.task=+e.task;$('#edit').querySelectorAll('.seg button').forEach(b=>b.type='button');$('#edit').oninput=warning;$('#edit').onsubmit=submit;warning()}
-function fields(){const t=$('#time').value.split(':').map(Number);return {lead:nativeApp?[-1,0,5,10,30,60,1440][+$('#lead').value]:-1,name:$('#name').value.trim(),date:$('#day').value,time:t[0]*60+t[1],len:Number($('#len').value),all:$('#all').checked,cat:+$('#cat').value,freq:+$('#freq').value,until:+$('#freq').value?$('#until').value:'',notes:$('#notes').value.trim(),place:$('#place').value.trim(),task:$('#edit').dataset.task==='1'}}
-function warning(){let e=fields();$('#timing').style.display=e.all?'none':'flex';$('#duration').style.display=e.task?'none':'block';$('#end').style.display=e.freq?'block':'none';$('#until').disabled=!e.freq;$('#until').min=e.date;$('#time').disabled=e.all;$('#len').disabled=e.task||e.all;
+function fields(){const t=$('#time').value.split(':').map(Number);return {steps:$('#steps').value.split('\n').map(v=>v.trim()).filter(Boolean),lead:nativeApp?[-1,0,5,10,30,60,1440][+$('#lead').value]:-1,name:$('#name').value.trim(),date:$('#day').value,time:t[0]*60+t[1],len:Number($('#len').value),all:$('#all').checked,cat:+$('#cat').value,freq:+$('#freq').value,until:+$('#freq').value?$('#until').value:'',notes:$('#notes').value.trim(),place:$('#place').value.trim(),task:$('#edit').dataset.task==='1'}}
+function warning(){let e=fields();$('#stepsWrap').style.display=e.task?'block':'none';$('#timing').style.display=e.all?'none':'flex';$('#duration').style.display=e.task?'none':'block';$('#end').style.display=e.freq?'block':'none';$('#until').disabled=!e.freq;$('#until').min=e.date;$('#time').disabled=e.all;$('#len').disabled=e.task||e.all;
 let conflicts=[];if(validDate(e.date)&&!e.all&&!e.task){
  for(const offset of [0,1]){
   let start=e.time-1440*offset;
@@ -322,26 +341,38 @@ $('#warning').textContent=conflicts.length?'Overlaps '+conflicts[0][2]:''}
 function uid(){return Array.from(crypto.getRandomValues(new Uint32Array(3)),v=>v.toString(36)).join('')}
 function submit(ev){ev.preventDefault();let e=fields();if(!e.name){toast('Add a title');return}if(e.all)e.time=540;if(e.all||e.task)e.len=60;
 if(splitFrom)splitFrom.e.skip.push(splitFrom.s);const old=items.find(t=>t.id===editId);let keep=old&&e.date===old.date&&e.freq===old.freq;
-items=items.filter(t=>t.id!==editId);items.push({...e,star:!!old?.star,id:editId||uid(),skip:keep?old.skip:[],done:keep&&e.task?old.done:[]});
+items=items.filter(t=>t.id!==editId);items.push({...e,steps:e.task?e.steps:[],checked:keep&&e.task&&JSON.stringify(e.steps)===JSON.stringify(old.steps)?old.checked:{},star:!!old?.star,id:editId||uid(),skip:keep?old.skip:[],done:keep&&e.task?old.done:[]});
 pref.hidden=pref.hidden.filter(i=>i!==e.cat);selected=e.date;if(e.task&&tab===2){filter=0;taskGroup='all'}else{tab=0;mode=2}closeSheet();if(save(e.lead>=0))toast(editId?'Changes saved':'Saved on this device');render(true)}
 
 function view(e,s){current={e,s};
 if(e.device)return sheet('Device event','<div class="hero"><h2>'+esc(e.name)+'</h2><div class="space"></div><h3>'+long(s)+'</h3><p>'+times(e)+'</p><small>'+esc(e.source)+' · Read only</small></div>'+(e.place?'<p class="panel text">'+esc(e.place)+'</p>':'')+'<div class="space"></div><button class="action" data-a="localcopy">Copy to Flux Calendar</button>');
-sheet(e.task?'Task':'Event','<div class="hero text" '+tint(e.cat)+'><div class="row"><span class="medal">'+ic(symbols[e.cat])+'</span><h2 class="fill">'+esc(e.name)+'</h2></div><div class="space"></div><h3>'+long(s)+'</h3><p>'+times(e)+'</p><small>'+cats[e.cat]+(e.freq?' · '+repeats[e.freq]+(e.until?' until '+short(e.until):''):'')+'</small></div>'+(e.place?'<div class="panel row text">'+ic('pin')+esc(e.place)+'</div>':'')+(e.notes?'<p class="panel text">'+esc(e.notes)+'</p>':'')+'<div class="space"></div><div class="stack">'+(e.task?'<button class="item" data-a="tick:'+e.id+':'+s+'">'+ic('task')+(e.done.includes(s)?'Mark incomplete':'Complete task')+'</button>':'')+(e.freq?'<button class="item" data-a="one">'+ic('calendar')+'Edit this occurrence</button>':'')+(nativeApp?'<button class="item" data-a="system">'+ic('calendar')+'Copy date to device calendar</button>':'')+'<button class="item" data-a="edit">'+ic('edit')+(e.freq?'Edit whole series':'Edit')+'</button><button class="item" data-a="copy">'+ic('copy')+'Duplicate</button>'+(e.freq?'<button class="item" data-a="skip">'+ic('close')+'Skip this date</button>':'')+'<button class="item error" data-a="delete">'+ic('trash')+(e.freq?'Delete series':'Delete')+'</button></div>')}
+sheet(e.task?'Task':'Event','<div class="hero text" '+tint(e.cat)+'><div class="row"><span class="medal">'+ic(symbols[e.cat])+'</span><h2 class="fill">'+esc(e.name)+'</h2></div><div class="space"></div><h3>'+long(s)+'</h3><p>'+times(e)+'</p><small>'+cats[e.cat]+(e.freq?' · '+repeats[e.freq]+(e.until?' until '+short(e.until):''):'')+'</small></div>'+(e.place?'<div class="panel row text">'+ic('pin')+esc(e.place)+'</div>':'')+(e.task?'<div id="checks">'+checklist(e,s)+'</div>':'')+(e.notes?'<p class="panel text">'+esc(e.notes)+'</p>':'')+'<div class="space"></div><div class="stack">'+(e.task?'<button class="item" data-a="tick:'+e.id+':'+s+'">'+ic('task')+(e.done.includes(s)?'Mark incomplete':'Complete task')+'</button>':'')+(e.task&&!e.freq&&!e.done.includes(s)&&s!==add(now(),1)?'<button class="item" data-a="tomorrow">'+ic('calendar')+'Move to tomorrow</button>':'')+(e.freq?'<button class="item" data-a="one">'+ic('calendar')+'Edit this occurrence</button>':'')+(nativeApp?'<button class="item" data-a="system">'+ic('calendar')+'Copy date to device calendar</button>':'')+'<button class="item" data-a="edit">'+ic('edit')+(e.freq?'Edit whole series':'Edit')+'</button><button class="item" data-a="copy">'+ic('copy')+'Duplicate</button>'+(e.freq?'<button class="item" data-a="skip">'+ic('close')+'Skip this date</button>':'')+'<button class="item error" data-a="delete">'+ic('trash')+(e.freq?'Delete series':'Delete')+'</button></div>')}
 function backup(){sheet('Backup & restore','<p>Copy your private backup to a safe place. Paste a previous backup below to merge missing items.</p><div class="space"></div><textarea id="data" rows="8" aria-label="Calendar backup">'+esc(JSON.stringify(items))+'</textarea><div class="space"></div><div class="row"><button class="action fill" data-a="export">Copy backup</button><button class="pill fill" data-a="import">Merge</button></div>')}
 const validDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&s>='1901-01-01'&&s<='2199-12-31'&&iso(date(s))===s;
 function restore(){try{let list=JSON.parse($('#data').value);if(!Array.isArray(list)||list.length>5000)throw Error();
 const ids=new Set(items.map(e=>e.id)),extra=[];for(const e of list){
 if(typeof e.id!=='string'||!(/^[a-z0-9]{1,50}$/).test(e.id)||!validDate(e.date)||!(e.until===''||validDate(e.until)&&e.until>=e.date)||![e.name,e.place,e.notes].every(x=>typeof x==='string'&&x.length<=4000)||!e.name.trim()||![e.time,e.len,e.freq,e.cat].every(Number.isInteger)||e.time<0||e.time>=1440||e.len<1||e.len>1440||!cats[e.cat]||!repeats[e.freq]||![e.all,e.task].every(t=>typeof t==='boolean')||![e.done,e.skip].every(arr=>Array.isArray(arr)&&arr.every(validDate)))throw Error();
+if(e.steps!==undefined&&(!Array.isArray(e.steps)||!e.steps.every(t=>typeof t==='string')||e.steps.join('\n').length>1600))throw Error();
+if(e.checked!==undefined&&(!e.checked||typeof e.checked!=='object'||Array.isArray(e.checked)||!Object.entries(e.checked).every(([d,a])=>validDate(d)&&Array.isArray(a)&&a.every(i=>Number.isInteger(i)&&i>=0&&i<e.steps.length))))throw Error();
 if(!ids.has(e.id)){extra.push(e);ids.add(e.id)}}
 const before=items;items=items.concat(extra);if(!save()){items=before;return}closeSheet();render();toast(extra.length+' items restored')}catch{toast('Invalid backup. No changes made.')}}
 function go(s){if(!validDate(s)){toast('Choose a date between 1901 and 2199');return}selected=s;render(true)}
-function nav(n){go(mode===0||mode===3?shift(selected,n*(mode===3?12:1)):add(selected,n*(mode===1?7:1)))}
+function nav(n){
+ go(mode===0||mode===3?shift(selected,n*(mode===3?12:1)):add(selected,n*(mode===1?7:1)));
+ if(!matchMedia('(prefers-reduced-motion:reduce)').matches)$('#swipe')?.animate?.([{opacity:.45,transform:'translateX('+(n*22)+'px)'},{opacity:1,transform:'translateX(0)'}],{duration:235,easing:'cubic-bezier(.2,.7,.2,1)'})
+}
 function picked(b64){avatar='data:image/jpeg;base64,'+b64;localStorage.setItem('avatar',JSON.stringify(avatar));closeSheet();render()}
 function act(key){const [a,x,y]=key.split(':'),n=Number(x),target=items.find(e=>e.id===x);
 switch(a){
 case 'taskgroup':taskGroup=x;render();break;
 case 'sort':taskSort=1-taskSort;render();break;
+case 'step':{
+ const {e,s}=current;e.checked??={};const old=e.checked[s]||[];
+ e.checked[s]=old.includes(n)?old.filter(i=>i!==n):[...old,n];
+ patch($('#checks'),checklist(e,s));save();render();break}
+case 'tomorrow':{
+ const {e,s}=current;e.date=add(now(),1);if(e.checked?.[s]){e.checked[e.date]=e.checked[s];delete e.checked[s]}
+ closeSheet();save();render();toast('Moved to tomorrow');break}
 case 'star':target.star=!target.star;save();render();break;
 case 'period':rangeFilter=n;results();break;
 case 'searchkind':kindFilter=n;patch($('.sheet .seg'),['All','Events','Tasks'].map((t,i)=>'<button data-a="searchkind:'+i+'" aria-pressed="'+(n===i)+'" class="'+(n===i?'active':'')+'">'+t+'</button>').join(''));results();break;
