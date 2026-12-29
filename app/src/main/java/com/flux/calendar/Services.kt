@@ -45,6 +45,8 @@ import javax.net.ssl.HttpsURLConnection
 fun fetch(url:String,bearer:String="",body:J?=null,key:String="",limit:Int=8000000):String{
  val target=URL(url)
  require(target.protocol=="https"&&target.userInfo==null)
+ if(bearer!="")require(target.host=="tasks.googleapis.com"&&target.port==-1&&target.path.startsWith("/tasks/v1/"))
+ if(key!="")require(target.host=="generativelanguage.googleapis.com"&&target.port==-1)
  val c=target.openConnection() as HttpsURLConnection
  try{
   c.instanceFollowRedirects=false;c.connectTimeout=12000;c.readTimeout=20000
@@ -131,7 +133,7 @@ class TasksClient(val p:Planner){
  }
  fun failed(){busy=false;current=null;note="Could not authorize Google Tasks. Check Google Play services and Android OAuth registration."}
  fun connect(name:String,interactive:Boolean=false,e:J?=null){
-  if(busy)return
+  if(busy||e!=null&&p.google.none{it===e})return
   busy=true;account=name;current=e;note="Connecting…"
   runCatching{
    val request=AuthorizationRequest.builder().setAccount(Account(name,"com.google")).setRequestedScopes(listOf(Scope("https://www.googleapis.com/auth/tasks"))).build()
@@ -173,7 +175,7 @@ class TasksClient(val p:Planner){
    for(list in pages("users/@me/lists?prettyPrint=false")){
     val api="lists/"+Uri.encode(list.id)+"/tasks"
     for(t in pages(api+"?showCompleted=true&showHidden=true")){
-     if(t.title==" "||t.str("title").isBlank())continue
+     if(t.str("title").isBlank())continue
      val due=t.str("due").take(10)
      val d=if(due=="")Day.now() else Day.parse(due)
      val row=blank(d,true).put("google",true).put("name",t.str("title")).put("notes",t.str("notes")).put("inbox",due=="").put("all",true)

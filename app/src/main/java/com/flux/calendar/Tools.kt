@@ -130,6 +130,7 @@ fun quickPlan(s:String,base:Day):J{
  e.values("files").forEach{uri->Cell{T(fileName(uri),14,m=M.weight(1f));CircleButton("close","Remove file"){draft=e.copyJ().also{it.toggle("files",uri)}}}}
 }
 fun Planner.fileName(s:String)=runCatching{
+ require(host.contentResolver.persistedUriPermissions.any{it.uri.toString()==s&&it.isReadPermission})
  host.contentResolver.query(android.net.Uri.parse(s),arrayOf("_display_name"),null,null,null)?.use{if(it.moveToFirst())it.getString(0) else null}
 }.getOrNull()?:"Attachment"
 @Composable fun Planner.Quick(){

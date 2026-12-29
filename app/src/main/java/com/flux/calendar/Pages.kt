@@ -66,7 +66,7 @@ fun Planner.hijri(d:Day)=moonDate(d,pref)
   }
   if(!taskRow&&!search)Box(M.size(4.dp,36.dp).background(tone,round))
   Column(M.weight(1f).alpha(if(done).55f else 1f)){
-   T(e.title)
+   T(e.title,localize=false)
    if(e.b("habit"))small(streak(e,today).toString()+" day streak",color=C.tones[1])
    if(e.num("priority")>0||e.str("list")!="")small(listOf(priorities[e.num("priority")],e.str("list")).filter{it!=""}.joinToString(" · "),color=C.accent)
    val source=e.str("source").ifEmpty{categories[e.cat]}

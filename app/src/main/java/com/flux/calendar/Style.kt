@@ -68,8 +68,8 @@ val compact:Boolean @Composable get()=compactWindow.current
  val app=planner.current
  return this.then(if(name.isBlank())M else M.semantics{contentDescription=name}).clickable(role=Role.Button){app.buzz(name=="Save");block()}
 }
-@Composable fun T(s:String,n:Int=15,color:Color=C.fg,m:Modifier=M,lines:Int=2,bold:Boolean=true){
- Text(if(planner.current.pref.b("ar"))arabic(s) else s,m,color=color,fontSize=n.sp,lineHeight=(n*1.3f).sp,fontWeight=if(bold)FontWeight.Bold else FontWeight.Medium,
+@Composable fun T(s:String,n:Int=15,color:Color=C.fg,m:Modifier=M,lines:Int=2,bold:Boolean=true,localize:Boolean=true){
+ Text(if(localize&&planner.current.pref.b("ar"))arabic(s) else s,m,color=color,fontSize=n.sp,lineHeight=(n*1.3f).sp,fontWeight=if(bold)FontWeight.Bold else FontWeight.Medium,
   letterSpacing=(when{n>=22->-.065f;n>=19->-.045f;else->-.02f}).em,maxLines=lines,overflow=TextOverflow.Ellipsis,fontFamily=FontFamily.Default)
 }
 @Composable fun small(s:String,m:Modifier=M,color:Color=C.muted)=T(s,13,color,m,3,false)

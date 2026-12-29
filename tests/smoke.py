@@ -64,6 +64,7 @@ try:
     find('flux calendar')
     for label in ['Week','Day','Year','Agenda','Tasks']:
         click(label);shot(label.lower())
+    click('Lists');shot('lists');click('Close')
     click('Pick up prints');shot('detail')
     click('Collect');shot('checklist')
     click('Close')
@@ -71,8 +72,9 @@ try:
     click('Insights');shot('insights');click('Busy hours');shot('metric');click('Close')
     click('Customize');shot('custom');click('Close')
     click('Islamic calendar');shot('hijri')
+    adb('shell','input','swipe',360,1130,360,485,620);time.sleep(.6);click('Observances & prayer');shot('faith');click('Prayer times');shot('prayer')
     click('Close');click('Import from Google');shot('imports');click('Close')
-    click('Calendar');click('Month');click('Profile');shot('profile');find('Noor');click('Close')
+    click('Calendar');click('Month');adb('shell','input','swipe',400,1060,400,510,600);time.sleep(.6);shot('briefing');click('Profile');shot('profile');find('Noor');click('Close')
     click('Search');shot('search')
     adb('shell','input','keyevent',4);time.sleep(.6)
     click('Product review');shot('event');find('مرحبا')
@@ -83,6 +85,8 @@ try:
     click('Search');time.sleep(.8);adb('shell','input','text','NativePlan');time.sleep(.8);shot('saved');find('1 match');find('NativePlan')
     assert 'com.flux.calendar.ALARM' in adb('shell','dumpsys','alarm').decode()
     adb('shell','am','start','-W','-n',app+'/.WidgetCheck');shot('widget')
+    find('Ramadan');adb('shell','input','swipe',360,1200,360,250,400);shot('widget-month')
+    assert b'FATAL EXCEPTION' not in adb('logcat','-b','crash','-d')
 finally:
     shot('last')
     (out/'crashes.txt').write_bytes(adb('logcat','-b','crash','-d'))

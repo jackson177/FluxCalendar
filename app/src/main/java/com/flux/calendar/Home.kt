@@ -153,7 +153,7 @@ import org.json.JSONArray
  LaunchedEffect(slide){if(slide>0&&!still){f.snapTo(0f);f.animateTo(1f,tween(ms(235),easing=CubicBezierEasing(.2f,.7f,.2f,1f)))}}
  Box(M.fillMaxWidth().graphicsLayer{alpha=.45f+.55f*f.value;translationX=direction*22.dp.toPx()*(1-f.value)}.pointerInput(Unit){
   var x=0f
-  detectHorizontalDragGestures(onDragStart={x=0f},onDragEnd={if(kotlin.math.abs(x)>42.dp.toPx()){buzz();navigate(if(x<0)1 else -1)}}){_,dx->x+=dx}
+  detectHorizontalDragGestures(onDragStart={x=0f},onDragEnd={if(kotlin.math.abs(x)>42.dp.toPx()){buzz();navigate(if((x<0)!=pref.b("ar"))1 else -1)}}){_,dx->x+=dx}
  }){body()}
 }
 @Composable fun Planner.Grid(allDays:List<Day>){
@@ -193,5 +193,5 @@ import org.json.JSONArray
  }
 }
 @Composable fun Planner.Weekdays(){
- Row{if(pref.b("weeks"))gap(17);repeat(7){Box(M.weight(1f).height(if(compact)22.dp else 25.dp),Alignment.Center){T("SMTWTFS"[(start+it)%7].toString(),12,C.muted)}}}
+ Row{if(pref.b("weeks"))gap(17);repeat(7){Box(M.weight(1f).height(if(compact)22.dp else 25.dp),Alignment.Center){T((if(pref.b("ar"))"حنثرخجس" else "SMTWTFS")[(start+it)%7].toString(),12,C.muted)}}}
 }

@@ -101,7 +101,7 @@ fun Planner.submit(){
  val deviceItem=e.b("device")
  Panel(C.hero,18){
   Row(verticalAlignment=Alignment.CenterVertically){
-   Medal(symbols[e.cat],C.tones[e.cat],mix(C.card,C.tones[e.cat],.16f));gap();T(e.title,21,C.ink,lines=8)
+   Medal(symbols[e.cat],C.tones[e.cat],mix(C.card,C.tones[e.cat],.16f));gap();T(e.title,21,C.ink,lines=8,localize=false)
   }
   gap();T(if(e.b("inbox"))"Inbox" else d.full,17,C.ink);gap()
   T(if(e.b("inbox"))"No due date" else times(e),15,C.ink);gap()
@@ -116,7 +116,7 @@ fun Planner.submit(){
  }
  e.values("files").forEach{uri->gap();ActionRow("pin",fileName(uri)){
   runCatching{
-   val u=android.net.Uri.parse(uri);require(u.scheme=="content")
+   val u=android.net.Uri.parse(uri);require(u.scheme=="content"&&host.contentResolver.persistedUriPermissions.any{it.uri==u&&it.isReadPermission})
    host.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(u,host.contentResolver.getType(u)?:"*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
   }.onFailure{toast("File unavailable")}
  }}
@@ -130,7 +130,7 @@ fun Planner.submit(){
    val v=checked.copyJ();v.toggle(key,i);replace(e.copyJ().put("checked",v))
   }){if(s.startsWith(">"))gap((s.takeWhile{it=='>'}.length*12).coerceAtMost(48));IconPath(if(i.toString() in ids)"check" else "circle",C.accent);T(s.trimStart('>',' '),lines=5)}}
  }
- if(e.str("notes")!=""){gap();Panel{T(e.str("notes"),lines=4000,bold=false)}}
+ if(e.str("notes")!=""){gap();Panel{T(e.str("notes"),lines=4000,bold=false,localize=false)}}
  gap()
  fun copy()=e.copyJ().put("id",uid()).put("date",key).put("freq",0).put("until","").put("origin","")
  val actions=mutableListOf<Triple<String,String,()->Unit>>()

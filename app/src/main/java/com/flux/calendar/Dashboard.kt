@@ -153,7 +153,8 @@ fun Planner.metrics():List<Metric>{
  val rows=v.rows.map{it.second}
  val max=max(1,rows.maxOrNull()?:0)
  val sum=max(1,rows.sum())
- val f=remember{Animatable(if(planner.current.still)1f else 0f)}
+ val noMotion=planner.current.still
+ val f=remember(noMotion){Animatable(if(noMotion)1f else 0f)}
  LaunchedEffect(Unit){f.animateTo(1f,tween(450))}
  if(i==2){Wave(rows.firstOrNull()?.toFloat()?.div(max)?:0f);return}
  Canvas(M.fillMaxWidth().height(55.dp)){

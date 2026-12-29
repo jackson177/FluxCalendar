@@ -63,6 +63,9 @@ fun J.matchesDate(d:Day):Boolean{
 fun JSONArray.rows()=List(length()){getJSONObject(it)}
 fun verified(raw:String)=JSONArray(raw).rows().onEach{
  require(it.id.matches(Regex("[a-z0-9]{1,50}")) && it.title.isNotBlank() && it.day.year in 1901..2199 && it.cat in 0..4 && it.freq in 0..5 && it.time in 0..1439 && it.num("len") in 1..1440)
+ require(!it.b("google")&&!it.b("device")&&it.num("priority") in 0..3&&it.num("occasion") in 0..2)
+ require(it.values("files").all{uri->uri.startsWith("content://")})
+ (it.values("done")+it.values("skip")).forEach{v->Day.parse(v)}
  require(it.str("until").isEmpty()||Day.parse(it.str("until"))>=it.day)
 }
 class Schedule(items:List<J>,val pref:J){
