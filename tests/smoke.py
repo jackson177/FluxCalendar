@@ -36,7 +36,7 @@ def start():
 def find(label):
     adb('shell','uiautomator','dump','/sdcard/window.xml')
     tree=ET.fromstring(adb('exec-out','cat','/sdcard/window.xml'))
-    for el in tree.iter():
+    for el in reversed(list(tree.iter())):
         if label in [el.get('text'),el.get('content-desc')]:
             x,y,r,b=map(int,re.findall(r'\d+',el.get('bounds')))
             return (x+r)//2,(y+b)//2
@@ -73,9 +73,9 @@ try:
     click('Product review');shot('event');find('مرحبا')
     click('Close');click('Create');shot('editor')
     click('Add a title');adb('shell','input','text','NativePlan')
-    click('Save');time.sleep(2)
+    click('Save');time.sleep(2);shot('native-day')
     adb('shell','am','force-stop',app);start()
-    click('Search');adb('shell','input','text','NativePlan');time.sleep(.8);shot('saved');find('1 match')
+    click('Search');time.sleep(.8);adb('shell','input','text','NativePlan');time.sleep(.8);shot('saved');find('1 match');find('NativePlan')
     assert 'com.flux.calendar.ALARM' in adb('shell','dumpsys','alarm').decode()
     adb('shell','am','start','-W','-n',app+'/.WidgetCheck');shot('widget')
 finally:

@@ -61,7 +61,7 @@ fun Planner.hijri(d:Day):Lunar{
    search->Medal(if(e.task)"task" else symbols[e.cat],tone,mix(C.card,tone,.16f))
    e.task->Medal(if(done)"check" else "circle",tone,mix(C.card,tone,.16f)){toggleTask(e,d)}
    e.all->Medal(symbols[e.cat],tone,mix(C.card,tone,.16f))
-   else->Column(M.width(51.dp)){T(time(e.time).substringBefore(" "),14,tone);small(time(e.time).substringAfter(" ",""))}
+   else->Column(M.width(52.dp),horizontalAlignment=Alignment.CenterHorizontally){T(time(e.time).substringBefore(" "),18);T(time(e.time).substringAfter(" ",""),11,C.muted)}
   }
   if(!taskRow&&!search)Box(M.size(4.dp,36.dp).background(tone,round))
   Column(M.weight(1f).alpha(if(done).55f else 1f)){
@@ -90,7 +90,7 @@ fun Planner.hijri(d:Day):Lunar{
  }
 }
 @Composable fun Planner.DayList(){
- Title(if(date==today)"Today" else date.f("EEEE"),date.short){Chip("Free time","clock"){open("free")}}
+ Title(if(date==today)"Today" else date.f("EEEE"),date.short){Chip("Free time","clock",tag=true){open("free")}}
  Moon(date)
  val prev=date.minusDays(1)
  val carry=on(prev).filter{!it.all&&!it.task&&it.end>1440}
@@ -192,7 +192,7 @@ fun Planner.gridDates(first:Day):List<Day>{
  gap()
  Row(M.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
   CircleButton("left","Earlier"){navigate(-1)}
-  Chip(date.short+" – "+date.plusDays(30).short,"calendar"){pick(date){visit(it)}}
+  Chip(date.short+" – "+date.plusDays(30).short,"calendar"){open("jump")}
   CircleButton("right","Later"){navigate(1)}
  }
  if(dates.isEmpty()){gap();Empty("Nothing scheduled","Create your first event")}
@@ -204,7 +204,7 @@ fun Planner.gridDates(first:Day):List<Day>{
 }
 @Composable fun Choices(labels:List<String>,which:Int,select:(Int)->Unit){
  Row(M.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical=10.dp),horizontalArrangement=Arrangement.spacedBy(6.dp)){
-  labels.forEachIndexed{i,s->Chip(s,active=i==which){select(i)}}
+  labels.forEachIndexed{i,s->Chip(s,active=i==which,choice=true){select(i)}}
  }
 }
 @Composable fun Planner.TasksPage(){
@@ -217,7 +217,7 @@ fun Planner.gridDates(first:Day):List<Day>{
    small("All tasks · Repeats over 31 days",color=C.ink)
    T(count(rows.size-done,"open task"),26,C.ink);small("$done complete · $late overdue",color=C.ink)
   }
-  val a=C.accent;val b=C.raised
+  val a=C.ink;val b=C.raised
   Box(M.size(77.dp),Alignment.Center){
    Canvas(M.size(69.dp)){drawCircle(b,style=Stroke(8.dp.toPx()));drawArc(a,-90f,360f*pct,false,style=Stroke(8.dp.toPx()))}
    T((pct*100+.5f).toInt().toString()+"%",17,C.ink)
@@ -225,7 +225,7 @@ fun Planner.gridDates(first:Day):List<Day>{
  }
  gap();Seg(listOf("Open","Done","All"),filter){filter=it}
  Choices(listOf("Everything","Inbox","Starred","Today","Overdue","Repeating"),group){group=it}
- Title("My tasks"){Chip(if(sort)"Calendar" else "Due date","filter"){sort=!sort}}
+ Title("My tasks"){Chip(if(sort)"Calendar" else "Due date","filter",tag=true){sort=!sort}}
  val groups=rows.filter{(e,d)->(filter==2||e.done(d)==(filter==1))&&when(group){
   1->e.b("inbox");2->e.b("star");3->!e.b("inbox")&&d==today;4->!e.b("inbox")&&d<today;5->e.freq!=0;else->true
  }}.groupBy{(e,d)->when{

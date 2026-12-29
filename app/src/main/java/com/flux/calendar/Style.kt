@@ -90,10 +90,10 @@ val compact:Boolean @Composable get()=LocalConfiguration.current.screenHeightDp<
 @Composable fun CircleButton(key:String,desc:String,n:Int=43,bg:Color=C.card,action:()->Unit){
  Box(M.size(n.dp).clip(round).background(bg).press(desc,action),Alignment.Center){IconPath(key,if(bg==C.bg)C.fg else C.muted,if(n<40)18 else 24)}
 }
-@Composable fun Chip(text:String,icon:String="",active:Boolean=false,action:()->Unit){
- val color=if(active)C.on else C.fg
- Row(M.clip(round).background(if(active)C.accent else C.raised).press(block=action).padding(horizontal=12.dp,vertical=9.dp),verticalAlignment=Alignment.CenterVertically){
-  if(icon!=""){IconPath(icon,color,18);gap(5)};T(text,13,color,lines=1)
+@Composable fun Chip(text:String,icon:String="",active:Boolean=false,tag:Boolean=false,choice:Boolean=false,action:()->Unit){
+ val color=if(active)C.on else if(tag)C.muted else C.fg
+ Row(M.clip(round).background(if(active)C.accent else if(tag||choice)C.card else C.raised).press(block=action).padding(horizontal=if(tag)11.dp else 14.dp,vertical=if(tag)6.dp else 10.dp),verticalAlignment=Alignment.CenterVertically){
+  if(icon!=""){IconPath(icon,color,18);gap(5)};T(text,if(tag)12 else 13,color,lines=1)
  }
 }
 @Composable fun Seg(labels:List<String>,choice:Int,action:(Int)->Unit){

@@ -51,7 +51,7 @@ import org.json.JSONArray
   LaunchedEffect(tab,mode){if(!still){appear.snapTo(0f);appear.animateTo(1f,tween(180))}}
   BackHandler(sheet!=""||tab!=0||mode!=0){if(sheet!="")close() else{tab=0;mode=0;reset++}}
   Box(M.fillMaxSize().background(C.bg),contentAlignment=Alignment.TopCenter){
-   Column(M.widthIn(max=680.dp).fillMaxSize()){
+   Column(M.widthIn(max=680.dp).fillMaxSize().then(if(sheet!="")M.clearAndSetSemantics{} else M)){
     Header()
     Column(M.weight(1f).fillMaxWidth().graphicsLayer{alpha=.6f+.4f*appear.value;translationY=5.dp.toPx()*(1-appear.value)}.verticalScroll(scroll).padding(horizontal=15.dp)){
      gap(4)
@@ -84,10 +84,11 @@ import org.json.JSONArray
   Row{
    listOf("Calendar","Agenda","Tasks","Menu").forEachIndexed{i,s->
     Column(M.weight(1f).press{tab=i;reset++},horizontalAlignment=Alignment.CenterHorizontally){
-     val f by animateFloatAsState(if(tab==i)1f else 0f,tween(if(still)0 else 200),label="fill")
+     val f by animateFloatAsState(if(tab==i)1f else 0f,tween(if(still)0 else 170),label="fill")
+     val scale by animateFloatAsState(if(tab==i)1f else 0f,tween(if(still)0 else 230),label="icon size")
      Box(M.size(58.dp,32.dp),Alignment.Center){
-      IconPath(listOf("calendar","agenda","task","menu")[i],C.muted,24,M.alpha(1-f).scale(1-.2f*f))
-      IconPath("filled"+i,C.accent,24,M.alpha(f).scale(.8f+.25f*f),true)
+      IconPath(listOf("calendar","agenda","task","menu")[i],C.muted,24,M.alpha(1-f).scale(1-.2f*scale))
+      IconPath("filled"+i,C.accent,24,M.alpha(f).scale(.8f+.25f*scale),true)
      }
      gap(4);T(s,12,if(i==tab)C.fg else C.muted)
     }
@@ -104,7 +105,7 @@ import org.json.JSONArray
    if(e!=null&&tab!=2){T(d.short+" · "+time(e.time),12,C.muted,lines=1);T(e.title,15,lines=1)}
    else{T(if(tab==2)"Today" else d.short);T(if(tab==2)"Open calendar" else if(plans.isEmpty())"Find free time" else count(plans.size,"item")+" · Find time",12,C.muted,lines=1)}
   }
-  Row(M.height(54.dp).clip(RoundedCornerShape(20.dp,6.dp,6.dp,20.dp)).background(C.accent).press("Create"){edit()}.padding(horizontal=if(LocalConfiguration.current.screenWidthDp<=345)10.dp else 14.dp),verticalAlignment=Alignment.CenterVertically){
+  Row(M.height(54.dp).clip(RoundedCornerShape(20.dp,6.dp,6.dp,20.dp)).background(C.accent).press("Create"){edit()}.padding(horizontal=if(LocalConfiguration.current.screenWidthDp<=345)10.dp else 16.dp),verticalAlignment=Alignment.CenterVertically){
    IconPath("add",C.on)
    AnimatedVisibility(!mini,enter=expandHorizontally(tween(if(still)0 else 240)),exit=shrinkHorizontally(tween(if(still)0 else 240))){
     T(if(tab==2)"New task" else "New event",15,C.on,M.padding(start=5.dp),1)
@@ -116,7 +117,7 @@ import org.json.JSONArray
 @Composable fun Planner.Banner(label:String,sub:String,arrows:Boolean=true){
  gap(if(compact)7 else 10)
  val hero=C.hero
- Box(M.fillMaxWidth().height(if(compact)71.dp else 84.dp).clip(RoundedCornerShape(25.dp,25.dp,8.dp,8.dp)).background(hero).press("Go to date"){pick(date){visit(it,if(mode==3)0 else mode)}},Alignment.CenterStart){
+ Box(M.fillMaxWidth().height(if(compact)71.dp else 84.dp).clip(RoundedCornerShape(25.dp,25.dp,8.dp,8.dp)).background(hero).press("Go to date"){open("jump")},Alignment.CenterStart){
   Art(landscapes[date.monthValue-1],M.fillMaxSize())
   Box(M.fillMaxSize().background(Brush.horizontalGradient(0f to hero,.28f to hero,.68f to hero.copy(alpha=0f))))
   Column(M.padding(start=14.dp,end=if(arrows)82.dp else 10.dp)){
@@ -143,13 +144,14 @@ import org.json.JSONArray
    days.chunked(7).forEach{row->Row{
     row.forEach{d->
      val a=d==date
-     val progress by animateFloatAsState(if(a)1f else 0f,tween(if(still)0 else 210),label="date")
+     val progress by animateFloatAsState(if(a)1f else 0f,tween(if(still)0 else 190),label="date")
+     val size by animateFloatAsState(if(a||d==today)1f else 0f,tween(if(still)0 else 230),label="day scale")
      val h=if(dual)hijri(d) else null
      val ink=if(a)C.on else if(d==today)C.accent else C.fg
      Box(M.weight(1f).height(if(dual)51.dp else if(compact)39.dp else 43.dp).alpha(if(mode==0&&d.month!=date.month).35f else 1f).press(d.full){
       if(a&&mode==0)visit(d,2) else if(mode==0&&d.month==date.month)date=d else visit(d)
      },Alignment.Center){
-      Box(M.width(39.dp).height(if(dual)47.dp else 37.dp).scale(.78f+.22f*progress).background(C.accent.copy(alpha=maxOf(if(d==today).14f else 0f,progress)),r(if(dual)16 else 30)))
+      Box(M.width(39.dp).height(if(dual)47.dp else 37.dp).scale(.78f+.22f*size).background(C.accent.copy(alpha=maxOf(if(d==today).14f else 0f,progress)),r(if(dual)16 else 30)))
       val list=on(d)
       Column(M.offset(y=if(dual||list.isNotEmpty())(-3).dp else 0.dp),horizontalAlignment=Alignment.CenterHorizontally){
        T(d.dayOfMonth.toString(),16,ink)

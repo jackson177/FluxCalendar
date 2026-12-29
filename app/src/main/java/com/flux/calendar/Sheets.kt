@@ -94,7 +94,7 @@ import org.json.JSONArray
 }
 @Composable fun Field(s:String,hint:String,lines:Int=1,focus:Boolean=false,update:(String)->Unit){
  val requester=remember{androidx.compose.ui.focus.FocusRequester()}
- BasicTextField(s,update,M.fillMaxWidth().focusRequester(requester).semantics{contentDescription=hint}.background(C.card,r(16)).padding(14.dp),textStyle=TextStyle(color=C.fg,fontSize=16.sp,fontWeight=FontWeight.Medium),singleLine=lines==1,minLines=lines,maxLines=if(lines==1)1 else lines+3,cursorBrush=SolidColor(C.accent),decorationBox={inner->Box{if(s=="")T(hint,15,C.muted);inner()}})
+ BasicTextField(s,update,M.fillMaxWidth().focusRequester(requester).semantics{contentDescription=hint}.background(if(focus)Color.Transparent else C.card,r(16)).padding(horizontal=13.dp,vertical=if(focus)10.dp else 14.dp),textStyle=TextStyle(color=C.fg,fontSize=16.sp,fontWeight=FontWeight.Medium),singleLine=lines==1,minLines=lines,maxLines=if(lines==1)1 else lines+3,cursorBrush=SolidColor(C.accent),decorationBox={inner->Box{if(s=="")T(hint,15,C.muted);inner()}})
  if(focus)LaunchedEffect(Unit){requester.requestFocus()}
 }
 @Composable fun Label(s:String){gap(12);small(s);gap(6)}
@@ -123,21 +123,21 @@ fun Planner.pick(d:Day,action:(Day)->Unit){
  val f=remember(sheet){Animatable(if(still)1f else 0f)}
  LaunchedEffect(sheet){f.animateTo(1f,tween(if(search)300 else 240,easing=CubicBezierEasing(.2f,.75f,.1f,1f)))}
  val title=when(sheet){
-  "search"->"Search";"profile"->"My profile";"lunar"->"Islamic calendar";"hours"->"Planning hours";"backup"->"Backup & restore"
+  "jump"->"Go to date";"search"->"Search";"profile"->"My profile";"lunar"->"Islamic calendar";"hours"->"Planning hours";"backup"->"Backup & restore"
   "imports"->"Import from Google";"review"->"Review import";"delete"->"Delete item?"
   "edit"->if(items.none{it.id==draft.id})"Create" else if(draft.freq>0)"Edit series" else "Edit item"
   "detail"->if(focus.b("device"))"Device event" else if(focus.task)"Task" else "Event"
   else->date.short
  }
- Box(M.fillMaxSize().background(Color.Black.copy(alpha=.55f)).pointerInput(Unit){detectTapGestures{close()}},Alignment.BottomCenter){
+ Box(M.fillMaxSize().background(Color.Black.copy(alpha=.533f)).pointerInput(Unit){detectTapGestures{close()}},Alignment.BottomCenter){
   key(sheet){
    Column(M.widthIn(max=680.dp).fillMaxWidth().fillMaxHeight(if(search).9f else .95f).then(if(search)M else M.wrapContentHeight(Alignment.Bottom)).graphicsLayer{
     alpha=f.value;translationY=(1-f.value)*(if(search)50.dp else 13.dp).toPx();scaleX=if(search).96f+.04f*f.value else 1f;scaleY=scaleX
    }.clip(RoundedCornerShape(topStart=32.dp,topEnd=32.dp)).background(C.bg).pointerInput(Unit){detectTapGestures{}}.padding(horizontal=16.dp)){
     Column(M.fillMaxWidth().pointerInput(Unit){
-     var dy=0f;detectVerticalDragGestures(onDragStart={dy=0f},onDragEnd={if(dy>80.dp.toPx())close()}){_,amount->dy+=amount}
+     var dy=0f;detectVerticalDragGestures(onDragStart={dy=0f},onDragEnd={if(dy>90.dp.toPx())close()}){_,amount->dy+=amount}
     }){
-     gap();Box(M.align(Alignment.CenterHorizontally).size(34.dp,4.dp).background(C.raised,round));gap()
+     gap();Box(M.align(Alignment.CenterHorizontally).size(38.dp,4.dp).background(C.muted.copy(alpha=.6f),round));gap()
      Row(verticalAlignment=Alignment.CenterVertically){
       T(title,21,m=M.weight(1f))
       if(sheet=="edit"){Action("Save"){submit()};gap(6)}
@@ -146,6 +146,11 @@ fun Planner.pick(d:Day,action:(Day)->Unit){
     }
     Column(M.fillMaxWidth().weight(1f,fill=search).verticalScroll(rememberScrollState())){
      when(sheet){
+      "jump"->{
+       var target by remember{mutableStateOf(date)}
+       Select("",target.f("MM/dd/yyyy")){pick(target){target=it}}
+       gap();Action("Show date"){visit(target,if(mode==3)0 else mode)}
+      }
       "edit"->Editor()
       "detail"->Details()
       "free"->Free()
@@ -197,7 +202,7 @@ fun Planner.pick(d:Day,action:(Day)->Unit){
  var kind by remember{mutableIntStateOf(0)}
  var range by remember{mutableIntStateOf(0)}
  Row(M.background(C.card,round).padding(5.dp),verticalAlignment=Alignment.CenterVertically){
-  Medal("search",C.on,C.accent);Box(M.weight(1f)){Field(q,"Search your calendar",focus=true){q=it}}
+  Box(M.size(52.dp,44.dp).background(C.accent,RoundedCornerShape(23.dp,8.dp,8.dp,23.dp)),Alignment.Center){IconPath("search",C.on)};Box(M.weight(1f)){Field(q,"Search your calendar",focus=true){q=it}}
  }
  gap();Seg(listOf("All","Events","Tasks"),kind){kind=it}
  Choices(listOf("Any time","Today","7 days","31 days"),range){range=it}
