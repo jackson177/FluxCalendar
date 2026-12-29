@@ -23,6 +23,9 @@ public final class MainActivity extends Activity {
         if(BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true);
         page = new WebView(this);
         WebSettings settings = page.getSettings();
+        settings.setStandardFontFamily("sans-serif");
+        settings.setSansSerifFontFamily("sans-serif");
+        settings.setTextZoom(Math.round(getResources().getConfiguration().fontScale*100));
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
@@ -30,6 +33,7 @@ public final class MainActivity extends Activity {
         settings.setBlockNetworkLoads(true);
         page.setWebChromeClient(new WebChromeClient());
         page.setWebViewClient(new WebViewClient(){
+            @Override public void onPageFinished(WebView v,String url){deviceType();}
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
                 return !"file:///android_asset/index.html".equals(r.getUrl().buildUpon().clearQuery().fragment(null).build().toString());
             }
@@ -45,6 +49,61 @@ public final class MainActivity extends Activity {
         }
         page.loadUrl(url.toString());
     }
+
+    private void deviceType(){
+        if(Build.VERSION.SDK_INT<31)return;
+        new Thread(()->{
+            for(int weight:new int[]{400,700})try{
+                android.graphics.Paint paint=new android.graphics.Paint();
+                paint.setTypeface(android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT,weight,false));
+                android.graphics.fonts.Font font=android.graphics.text.TextRunShaper
+                        .shapeTextRun("A",0,1,0,1,0f,0f,false,paint).getFont(0);
+                java.nio.ByteBuffer bytes=font.getBuffer().duplicate();
+                bytes.rewind();
+                if(bytes.remaining()>3500000 || bytes.getInt(0)==0x74746366)continue;
+                byte[] data=new byte[bytes.remaining()];bytes.get(data);
+                String content=android.util.Base64.encodeToString(data,android.util.Base64.NO_WRAP);
+                runOnUiThread(()->{if(!isDestroyed())page.evaluateJavascript("useType("+weight+",'"+content+"')",null);});
+            }catch(Exception ignored){ /* WebView falls back to system-ui */ }
+        }).start();
+    }
+
+    private void readExport(android.net.Uri uri,boolean tasks){
+        new Thread(()->{
+            try(java.io.BufferedInputStream raw=new java.io.BufferedInputStream(getContentResolver().openInputStream(uri))){
+                raw.mark(4);
+                boolean archive=raw.read()==80&&raw.read()==75;
+                raw.reset();
+                JSONArray files=new JSONArray();
+                try(java.util.zip.ZipInputStream zip=new java.util.zip.ZipInputStream(raw)){
+                    int remaining=8000000,entries=0;
+                    do{
+                        boolean keep=true;
+                        if(archive){
+                            java.util.zip.ZipEntry entry=zip.getNextEntry();
+                            if(entry==null)break;
+                            if(++entries>512)throw new java.io.IOException();
+                            String name=entry.getName().toLowerCase(java.util.Locale.ROOT);
+                            keep=tasks?name.endsWith(".json")&&(name.contains("task")||name.contains("مهام")):name.endsWith(".ics");
+                        }
+                        java.io.InputStream stream=archive?zip:raw;
+                        java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
+                        byte[] buf=new byte[8192];int count;
+                        while((count=stream.read(buf))!=-1){
+                            if((remaining-=count)<0)throw new java.io.IOException();
+                            if(keep)out.write(buf,0,count);
+                        }
+                        if(keep)files.put(out.toString("UTF-8"));
+                    }while(archive);
+                }
+                String call="previewFiles("+tasks+","+files.toString().replace("\u2028","\\u2028").replace("\u2029","\\u2029")+")";
+                runOnUiThread(()->{if(!isDestroyed())page.evaluateJavascript(call,null);});
+            }catch(Exception ex){
+                runOnUiThread(()->Toast.makeText(this,"Choose a readable export under 8 MB uncompressed",Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
     @Override public void onBackPressed(){
         page.evaluateJavascript("!!document.getElementById('modal').innerHTML",v->{
             if("true".equals(v))page.evaluateJavascript("closeSheet()",null);
@@ -54,6 +113,11 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==30||request==31){
+            if(result==RESULT_OK&&data!=null&&data.getData()!=null&&"content".equals(data.getData().getScheme()))
+                readExport(data.getData(),request==31);
+            return;
+        }
         if(request!=22||result!=RESULT_OK||data==null||data.getData()==null)return;
         android.net.Uri uri=data.getData();
         new Thread(()->{
@@ -111,6 +175,17 @@ public final class MainActivity extends Activity {
         }
         @JavascriptInterface public void device(boolean enabled,boolean ask){
             runOnUiThread(()->loadDevice(enabled,ask));
+        }
+        @JavascriptInterface public void buzz(boolean confirm){
+            runOnUiThread(()->page.performHapticFeedback(confirm&&Build.VERSION.SDK_INT>=30?
+                android.view.HapticFeedbackConstants.CONFIRM:android.view.HapticFeedbackConstants.CLOCK_TICK));
+        }
+        @JavascriptInterface public void chooseExport(boolean tasks){
+            runOnUiThread(()->{
+                Intent choose=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                try{startActivityForResult(choose,tasks?31:30);}
+                catch(ActivityNotFoundException e){Toast.makeText(MainActivity.this,"No file picker available",Toast.LENGTH_SHORT).show();}
+            });
         }
         @JavascriptInterface public void photo(){
             runOnUiThread(()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"),22));
