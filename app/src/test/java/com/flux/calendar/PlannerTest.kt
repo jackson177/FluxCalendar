@@ -28,3 +28,23 @@ class PlannerTest {
   assertEquals(90,e.num("len"));assertEquals("Product review",e.title);assertEquals(3,e.freq)
  }
 }
+class NewFeaturesTest {
+ @Test fun naturalLanguage(){
+  val d=Day.parse("2026-12-31")
+  val e=quickPlan("Dinner tomorrow at 8 PM",d)
+  assertEquals("Dinner",e.title)
+  assertEquals("2027-01-01",e.str("date"))
+  assertEquals(1200,e.time)
+  assertEquals(5,quickPlan("Walk today at 12:05 AM",d).time)
+ }
+ @Test fun travelAndStreak(){
+  val d=Day.parse("2026-12-29")
+  val e=blank(d).put("time",600).put("len",60).put("travel",30)
+  assertEquals(540 to 570,Schedule(listOf(e),J()).slots(d).first())
+  e.toggle("done",d.toString());e.toggle("done",d.minusDays(1).toString())
+  assertEquals(2,streak(e,d))
+  val prayers=solar(d,36.34,43.13,java.time.ZoneId.of("Asia/Baghdad")).filterNotNull()
+  assertEquals(6,prayers.size)
+  assertEquals(prayers.sorted(),prayers)
+ }
+}

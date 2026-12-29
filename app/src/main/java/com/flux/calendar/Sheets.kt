@@ -46,6 +46,10 @@ import org.json.JSONArray
   Column(M.weight(1f)){small("On this device",color=C.ink);T("My calendar",26,C.ink);gap(9);T(items.size.toString()+" saved items",15,C.ink)}
   Art(bloom,M.size(100.dp,90.dp))
  }
+ gap()
+ Row(M.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+  Chip("Insights","agenda"){open("insights")};Chip("Customize","filter"){open("custom")}
+ }
  Title("Calendars & imports")
  Setting("moon","Islamic calendar",hijri(today).label,i=0,n=3){lunar=today;open("lunar")}
  Setting("calendar","Hijri dates","Dates and observances in your planner",dual,1,3){change("noAH",dual)}
@@ -62,6 +66,10 @@ import org.json.JSONArray
    IconPath(if(i.toString() in pref.values("hidden"))"circle" else "check")
   }
  }
+ gap()
+ Setting("repeat","Accounts & services","Google, birthdays, subscriptions and weather",i=0,n=3){open("accounts")}
+ Setting("moon","Observances & prayer","Iraq · Hijri calendar",i=1,n=3){open("faith")}
+ Setting("person","Privacy & backups","App lock, reminders and storage",i=2,n=3){open("privacy")}
  Device()
  Title("Appearance")
  Cell(action={
@@ -84,7 +92,7 @@ import org.json.JSONArray
  Title("Start week on");Seg(listOf("Sun","Mon","Sat"),listOf(0,1,6).indexOf(start)){change("start",listOf(0,1,6)[it])}
  Title("Time format");Seg(listOf("12 hour","24 hour"),if(pref.b("clock"))1 else 0){change("clock",it==1)}
  Title("Data");ActionRow("backup","Backup & restore",0,2){open("backup")};ActionRow("search","Search all saved items",1,2){open("search")}
- gap();small("Flux Calendar 1.2 · Offline edition")
+ gap();small("Flux Calendar 2.0")
 }
 @Composable fun ActionRow(icon:String,label:String,i:Int=0,n:Int=1,action:()->Unit){
  Cell(i,n,action){IconPath(icon);T(label,color=if(icon=="trash")C.red else C.fg)}
@@ -127,6 +135,9 @@ fun Planner.pick(d:Day,action:(Day)->Unit){
   "imports"->"Import from Google";"review"->"Review import";"delete"->"Delete item?"
   "edit"->if(items.none{it.id==draft.id})"Create" else if(draft.freq>0)"Edit series" else "Edit item"
   "detail"->if(focus.b("device"))"Device event" else if(focus.task)"Task" else "Event"
+  "metric"->metricNames[metric];"insights"->"Insights";"custom"->"Customize";"move"->"Move to "+dragTo.short
+  "quick"->"Quick add";"lists"->"Task lists";"history"->"Task activity";"snooze"->"Snooze reminder"
+  "accounts"->"Accounts & services";"faith"->"Observances & prayer";"privacy"->"Privacy & backups";"ai"->"Gemini"
   else->date.short
  }
  Box(M.fillMaxSize().background(Color.Black.copy(alpha=.533f)).pointerInput(Unit){detectTapGestures{close()}},Alignment.BottomCenter){
@@ -153,6 +164,17 @@ fun Planner.pick(d:Day,action:(Day)->Unit){
       }
       "edit"->Editor()
       "detail"->Details()
+      "quick"->Quick()
+      "metric","insights"->Insights()
+      "custom"->Personalize()
+      "lists"->Lists()
+      "history"->History()
+      "move"->on(dragFrom).filter{!it.b("device")&&!it.b("google")}.forEach{e->ActionRow("calendar",e.title){movePlan(e,dragFrom,dragTo);close()}}
+      "accounts"->Accounts()
+      "ai"->AssistantPage()
+      "privacy"->Privacy()
+      "faith"->Faith()
+      "snooze"->listOf(5,10,15,30,60,120).forEach{delay->ActionRow("clock",minutes(delay)){snooze(delay)}}
       "free"->Free()
       "delete"->{T(focus.title,20);gap();Action("Delete"){items=items.filter{it.id!=focus.id};save();close()}}
       "lunar"->LunarPage()
@@ -206,7 +228,7 @@ fun Planner.pick(d:Day,action:(Day)->Unit){
  }
  gap();Seg(listOf("All","Events","Tasks"),kind){kind=it}
  Choices(listOf("Any time","Today","7 days","31 days"),range){range=it}
- val found=(items+device).filter{e->(kind==0||e.task==(kind==2))&&listOf(e.title,e.str("place"),e.str("notes"),categories[e.cat],e.str("source"),e.str("date")).any{it.contains(q.trim(),true)}}.flatMap{e->
+ val found=(items+device+extras+google).filter{e->(kind==0||e.task==(kind==2))&&listOf(e.title,e.str("place"),e.str("notes"),categories[e.cat],e.str("source"),e.str("date")).any{it.contains(q.trim(),true)}}.flatMap{e->
   if(range==0)listOf(e to e.day) else today.range(listOf(0,1,7,31)[range]).filter{e.matchesDate(it)}.map{e to it}
  }.sortedWith(compareBy({if(it.second<today)1 else 0},{kotlin.math.abs(it.second.toEpochDay()-today.toEpochDay())},{it.first.time}))
  Title(found.size.toString()+if(found.size==1)" match" else " matches")

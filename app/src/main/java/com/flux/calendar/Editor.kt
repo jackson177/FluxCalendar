@@ -36,6 +36,7 @@ import org.json.JSONArray
 @Composable fun Planner.Editor(){
  val e=draft
  fun put(k:String,v:Any){draft=e.copyJ().put(k,v)}
+ if(items.none{it.id==e.id}&&!split){Row{Chip("Quick add","spark"){open("quick")};gap();Chip("Templates","star"){open("quick")}};gap()}
  Field(e.title,"Add a title"){put("name",it.take(140))}
  gap();Seg(listOf("Event","Task"),if(e.task)1 else 0){put("task",it==1)}
  Row(verticalAlignment=Alignment.CenterVertically){
@@ -61,7 +62,8 @@ import org.json.JSONArray
   if(e.str("until")!="")Chip("Clear"){put("until","")}
  }
  Drop("Reminder · all-day items start at 9 am",listOf("None","At start","5 minutes before","10 minutes before","30 minutes before","1 hour before","1 day before"),leads.indexOf(e.num("lead",-1))){put("lead",leads[it])}
- if(e.task){Label("Checklist · one step per line");Field(e.values("steps").joinToString("\n"),"Break this task into steps",3){put("steps",JSONArray(it.take(1600).split("\n")))}}
+ if(e.task){Label("Checklist · prefix subtasks with >");Field(e.values("steps").joinToString("\n"),"Break this task into steps",3){put("steps",JSONArray(it.take(1600).split("\n")))}}
+ AdvancedEditor()
  Label("Location");Field(e.str("place"),"Place or meeting link"){put("place",it.take(180))}
  Label("Notes");Field(e.str("notes"),"Add details",3){put("notes",it.take(4000))}
  gap();Action("Save",true){submit()}
@@ -70,6 +72,8 @@ fun Planner.submit(){
  val e=draft.copyJ()
  if(e.title.isBlank())return toast("Add a title")
  if(!e.task&&!e.all&&e.num("len") !in 1..1440)return toast("Enter 1 to 1440 minutes")
+ if(!e.task)e.put("habit",false) else if(e.b("habit"))e.put("freq",1)
+ if(e.all||e.task)e.put("travel",0)
  if(e.freq==0)e.put("until","")
  if(e.str("until")!=""&&e.str("until")<e.str("date"))return toast("Choose a later end date")
  if(e.all)e.put("time",540)
@@ -88,7 +92,7 @@ fun Planner.submit(){
  date=e.day
  if(e.task&&tab==2){filter=0;group=0}else{tab=0;mode=2}
  reset++;close();toast(if(old==null)"Saved on this device" else "Changes saved")
- if(e.num("lead",-1)>=0&&Build.VERSION.SDK_INT>=33&&host.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=0)notifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+ if((e.num("lead",-1)>=0||e.arr("alerts").length()>0)&&Build.VERSION.SDK_INT>=33&&host.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=0)notifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
 }
 @Composable fun Planner.Details(){
  val e=focus
@@ -104,9 +108,19 @@ fun Planner.submit(){
   small(if(deviceItem)e.str("source")+" · Read only" else categories[e.cat]+if(e.freq==0)"" else " · "+repeats[e.freq]+if(e.str("until")=="")"" else " until "+Day.parse(e.str("until")).short,color=C.ink)
  }
  if(e.str("place")!=""){gap();Panel{T(e.str("place"),lines=8)}}
+ if(e.b("google")){
+  gap();Action(if(e.done(d))"Mark incomplete" else "Complete task"){toggleTask(e,d)};return
+ }
  if(deviceItem){
   gap();Action("Copy to Flux Calendar"){edit(e.copyJ().put("device",false).put("cat",0).put("id",uid()).put("source",""))};return
  }
+ e.values("files").forEach{uri->gap();ActionRow("pin",fileName(uri)){
+  runCatching{
+   val u=android.net.Uri.parse(uri);require(u.scheme=="content")
+   host.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(u,host.contentResolver.getType(u)?:"*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+  }.onFailure{toast("File unavailable")}
+ }}
+ if(e.travel()>0)small("Leave at "+time((e.time+1440-e.travel())%1440))
  val steps=e.values("steps")
  if(e.task&&steps.isNotEmpty()){
   val checked=e.optJSONObject("checked")?:J()
@@ -114,7 +128,7 @@ fun Planner.submit(){
   Title("Checklist"){small(ids.size.toString()+" of "+steps.size)}
   steps.forEachIndexed{i,s->Cell(i,steps.size,{
    val v=checked.copyJ();v.toggle(key,i);replace(e.copyJ().put("checked",v))
-  }){IconPath(if(i.toString() in ids)"check" else "circle",C.accent);T(s,lines=5)}}
+  }){if(s.startsWith(">"))gap((s.takeWhile{it=='>'}.length*12).coerceAtMost(48));IconPath(if(i.toString() in ids)"check" else "circle",C.accent);T(s.trimStart('>',' '),lines=5)}}
  }
  if(e.str("notes")!=""){gap();Panel{T(e.str("notes"),lines=4000,bold=false)}}
  gap()
@@ -133,6 +147,11 @@ fun Planner.submit(){
  addAction("edit",if(e.freq==0)"Edit" else "Edit whole series"){edit(e)}
  addAction("copy","Duplicate"){edit(copy())}
  if(e.freq!=0)addAction("close","Skip this date"){val v=e.copyJ();v.toggle("skip",key);replace(v);close()}
+ if(e.task)addAction("sun",if(e.str("myDay")==today.toString())"Remove from My Day" else "Add to My Day"){replace(e.copyJ().put("myDay",if(e.str("myDay")==today.toString())"" else today.toString()));close()}
+ if(!e.task)addAction("person","Invite guests"){invite(e,d)}
+ addAction("calendar","Reschedule"){pick(d){movePlan(e,d,it);close()}}
+ addAction("clock","Snooze reminder"){open("snooze")}
+ addAction("star","Save as template"){change("templates",JSONArray(pref.arr("templates").rows()+e));toast("Template saved")}
  addAction("trash",if(e.freq==0)"Delete" else "Delete series"){open("delete")}
  actions.forEachIndexed{i,(k,s,fn)->ActionRow(k,s,i,actions.size,fn)}
 }
@@ -176,9 +195,10 @@ fun Planner.submit(){
  }
  Title("Date adjustment");Seg(listOf("−2","−1","0","+1","+2"),pref.num("shiftAH")+2){change("shiftAH",it-2)}
  gap();T("Umm al-Qura estimates. Local sightings and traditions may differ. Dates mark the daytime portion.",lines=5,bold=false)
+ Countdowns(events)
  Title("Next 12 months")
  events.forEachIndexed{i,(d,a)->Cell(i,events.size,{tab=0;visit(d,2)}){
   Box(M.size(45.dp).background(C.raised,r(16)),Alignment.Center){T(a.d.toString(),15,C.accent)}
-  Column(M.weight(1f)){T(a.event);small(lunarMonths[a.m-1]+" · "+d.full)};IconPath("right")
+  Column(M.weight(1f)){T(a.event);small(lunarMonths[a.m-1]+" · "+d.full);small(lunarNotes[a.m.toString()+"-"+a.d].orEmpty())};IconPath("right")
  }}
 }

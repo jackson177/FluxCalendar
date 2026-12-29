@@ -68,7 +68,7 @@ class AgendaWidget:AppWidgetProvider(){
 }
 class Reminders:BroadcastReceiver(){
  override fun onReceive(c:Context,i:Intent){
-  if(i.action!="com.flux.calendar.ALARM")AgendaWidget.refresh(c)
+  if(i.action!="com.flux.calendar.ALARM"){AgendaWidget.refresh(c);refreshTiles(c)}
   arm(c,i.action=="com.flux.calendar.ALARM")
  }
  companion object{
@@ -94,8 +94,13 @@ class Reminders:BroadcastReceiver(){
      if(at>now){next=minOf(next,at);break}
      if(fire&&at>maxOf(p.getLong("last",now),now-3600000L)){
       val m=c.getSystemService(NotificationManager::class.java)
-      m.createNotificationChannel(NotificationChannel("plans","Calendar reminders",4))
-      if(m.areNotificationsEnabled())m.notify(e.id,1,Notification.Builder(c,"plans").setSmallIcon(R.drawable.icon).setContentTitle(e.title)
+      val config=J(p.getString("config","{}"))
+      val sound=config.str("sound")
+      val channel=if(sound=="")"plans" else "plans"+sound.hashCode()
+      val settings=NotificationChannel(channel,"Calendar reminders",4)
+      if(sound.startsWith("content://"))settings.setSound(android.net.Uri.parse(sound),android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).build())
+      m.createNotificationChannel(settings)
+      if(m.areNotificationsEnabled())m.notify(e.id,1,Notification.Builder(c,channel).setSmallIcon(R.drawable.icon).setContentTitle(if(config.b("lock"))"Flux Calendar" else e.title)
        .setContentText(java.text.DateFormat.getDateTimeInstance(2,3).format(java.util.Date(start))).setContentIntent(openApp(c,e.id.hashCode())).setAutoCancel(true).build())
      }
     }

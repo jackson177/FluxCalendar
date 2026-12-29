@@ -76,7 +76,7 @@ class Schedule(items:List<J>,val pref:J){
  fun intervals(d:Day,ignore:String="")=listOf(d.minusDays(1),d).flatMap{date->
   on(date).filter{!it.task&&it.id!=ignore}.map{
    val start=(if(it.all)0 else it.time)-(if(date==d)0 else 1440)
-   Triple(start,start+if(it.all)1440 else it.num("len"),it.title)
+   Triple(start-it.travel(),start+if(it.all)1440 else it.num("len"),it.title)
   }.filter{it.second>0}
  }.sortedBy{it.first}
  fun slots(d:Day)=buildList<Pair<Int,Int>>{
@@ -130,9 +130,16 @@ class Storage(val c:Context){
   }
   last=next
   c.store.edit{it[settings]=pref.toString();it[avatar]=photo}
-  val visible=items.filter{!it.b("inbox")&&it.cat.toString() !in pref.values("hidden")}
-  c.getSharedPreferences("reminders",0).edit().putString("widget",JSONArray(visible).toString()).putBoolean("clock",pref.b("clock")).apply()
+  runCatching{autoBackup(c,pref,items)}
+  val visible=if(pref.b("lock"))emptyList() else items.filter{!it.b("inbox")&&it.cat.toString() !in pref.values("hidden")}
+  c.getSharedPreferences("reminders",0).edit().putString("config",pref.toString()).putString("widget",JSONArray(visible).toString()).putBoolean("clock",pref.b("clock")).apply()
   AgendaWidget.refresh(c)
-  Reminders.update(c,JSONArray(items.filter{!it.b("inbox")&&it.num("lead",-1)>=0}.map{if(it.all)it.copyJ().put("time",540) else it}).toString())
+  refreshTiles(c)
+  val alarms=items.filterNot{it.b("inbox")}.flatMap{e->
+   (e.values("alerts").mapNotNull{it.toIntOrNull()}+e.num("lead",-1)).distinct().filter{it in 0..1440}.map{lead->
+    e.copyJ().put("id",e.id+"-"+lead).put("lead",lead).put("time",if(e.all)540 else e.time)
+   }
+  }+religiousAlerts(pref)+pref.arr("snoozed").rows().filter{it.day>=Day.now()}
+  Reminders.update(c,JSONArray(alarms).toString())
  }
 }

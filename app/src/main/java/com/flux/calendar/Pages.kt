@@ -33,20 +33,21 @@ import java.time.*
 import java.util.Locale
 import org.json.JSONArray
 
-data class Lunar(val d:Int,val m:Int,val y:Int){
+data class Lunar(val d:Int,val m:Int,val y:Int,val tradition:Int=0){
  val label get()="$d "+lunarMonths[m-1]+" $y AH"
- val event get()=observances["$m-$d"].orEmpty()
+ val event get()=when{
+  tradition==1&&(m==2&&d==20||m==3&&d==17||m==12&&d==18)->""
+  tradition==2&&m==3&&d==12->""
+  m==12&&d==18->"Eid al-Ghadir"
+  else->observances["$m-$d"].orEmpty()
+ }
 }
-fun Planner.hijri(d:Day):Lunar{
- val cal=android.icu.util.IslamicCalendar()
- cal.calculationType=android.icu.util.IslamicCalendar.CalculationType.ISLAMIC_UMALQURA
- cal.timeInMillis=d.plusDays(pref.num("shiftAH").toLong()).atTime(12,0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
- return Lunar(cal.get(5),cal.get(2)+1,cal.get(1))
-}
+fun Planner.hijri(d:Day)=moonDate(d,pref)
 @Composable fun Planner.Moon(d:Day,only:Boolean=false){
- if(!dual)return
  val h=hijri(d)
- if(only&&h.event=="")return
+ val iraq=holiday(d,h,pref)
+ if(iraq!=""){gap(5);Setting("star",iraq,"Iraq · "+d.short){open("faith")}}
+ if(!dual||only&&h.event=="")return
  Row(M.fillMaxWidth().padding(vertical=8.dp).clip(r(20)).background(C.hero).press{lunar=d;open("lunar")}.padding(horizontal=14.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically){
   IconPath("moon",C.ink,20);gap()
   Column(M.weight(1f)){if(h.event!="")T(h.event,15,C.ink);T(h.label,if(h.event=="")15 else 13,C.ink)}
@@ -66,6 +67,8 @@ fun Planner.hijri(d:Day):Lunar{
   if(!taskRow&&!search)Box(M.size(4.dp,36.dp).background(tone,round))
   Column(M.weight(1f).alpha(if(done).55f else 1f)){
    T(e.title)
+   if(e.b("habit"))small(streak(e,today).toString()+" day streak",color=C.tones[1])
+   if(e.num("priority")>0||e.str("list")!="")small(listOf(priorities[e.num("priority")],e.str("list")).filter{it!=""}.joinToString(" · "),color=C.accent)
    val source=e.str("source").ifEmpty{categories[e.cat]}
    if(search)small((if(e.b("inbox"))"Inbox" else d.full)+if(e.freq>0)" · "+repeats[e.freq] else "")
    val sub=when{
@@ -78,7 +81,7 @@ fun Planner.hijri(d:Day):Lunar{
    small(sub+" · "+if(taskRow)source else e.str("place").ifEmpty{source})
    if(taskRow&&e.arr("steps").length()>0)small((e.optJSONObject("checked")?.arr(d.toString())?.length()?:0).toString()+" of "+e.arr("steps").length()+" steps")
   }
-  if(taskRow)IconPath("star",if(e.b("star"))C.accent else C.muted,22,M.press("Star task"){replace(e.copyJ().put("star",!e.b("star")))},e.b("star"))
+  if(taskRow&&!e.b("google"))IconPath("star",if(e.b("star"))C.accent else C.muted,22,M.press("Star task"){replace(e.copyJ().put("star",!e.b("star")))},e.b("star"))
   else IconPath(if(e.freq>0&&!search)"repeat" else "right",n=21)
  }
 }
@@ -124,7 +127,7 @@ fun Planner.gridDates(first:Day):List<Day>{
  when(mode){
   0->{
    Banner(date.f("MMMM yyyy"),summary(first.range(date.lengthOfMonth()).flatMap{on(it)}))
-   Grid(gridDates(first))
+   Grid(gridDates(first));Dashboard()
    val fade=remember(first){Animatable(1f)}
    var previous by remember(first){mutableStateOf(date)}
    LaunchedEffect(date){
@@ -204,8 +207,14 @@ fun Planner.gridDates(first:Day):List<Day>{
  if(dates.isEmpty()){gap();Empty("Nothing scheduled","Create your first event")}
  dates.forEach{d->
   Row(M.padding(vertical=12.dp).press{tab=0;visit(d,2)},verticalAlignment=Alignment.CenterVertically){T((if(d==today)"Today" else d.f("EEEE"))+" · "+d.short,17);IconPath("right")}
+  Box(M.fillMaxWidth().height(42.dp).clip(r(15)).press{tab=0;visit(d,2)}){
+   Art(landscapes[d.monthValue-1],M.fillMaxSize());Box(M.fillMaxSize().background(Brush.horizontalGradient(listOf(C.hero,Color.Transparent))))
+   T(d.f("MMMM"),17,C.ink,M.align(Alignment.CenterStart).padding(start=14.dp))
+  }
   Moon(d,true)
-  on(d).forEachIndexed{i,e->Entry(e,d,i,on(d).size)}
+  DayTimeline(d)
+  val free=schedule.slots(d).maxByOrNull{it.second-it.first}
+  if(free!=null)Chip("Free · "+time(free.first)+" – "+time(free.second),"clock"){edit(blank(d).put("time",free.first).put("len",minOf(60,free.second-free.first)))}
  }
 }
 @Composable fun Choices(labels:List<String>,which:Int,select:(Int)->Unit){
@@ -224,22 +233,28 @@ fun Planner.gridDates(first:Day):List<Day>{
    T(count(rows.size-done,"open task"),26,C.ink);small("$done complete · $late overdue",color=C.ink)
   }
   val a=C.ink;val b=C.raised
+  val progress by animateFloatAsState(pct,tween(if(still)0 else 480),label="Completed")
   Box(M.size(77.dp),Alignment.Center){
-   Canvas(M.size(69.dp)){drawCircle(b,style=Stroke(8.dp.toPx()));drawArc(a,-90f,360f*pct,false,style=Stroke(8.dp.toPx()))}
+   Canvas(M.size(69.dp)){drawCircle(b,style=Stroke(8.dp.toPx()));drawArc(a,-90f,360f*progress,false,style=Stroke(8.dp.toPx()))}
    T((pct*100+.5f).toInt().toString()+"%",17,C.ink)
   }
  }
  gap();Seg(listOf("Open","Done","All"),filter){filter=it}
- Choices(listOf("Everything","Inbox","Starred","Today","Overdue","Repeating"),group){group=it}
+ Choices(listOf("Everything","Inbox","Starred","Today","Overdue","Repeating","My Day","Habits"),group){group=it}
  Title("My tasks"){Chip(if(sort)"Calendar" else "Due date","filter",tag=true){sort=!sort}}
- val groups=rows.filter{(e,d)->(filter==2||e.done(d)==(filter==1))&&when(group){
-  1->e.b("inbox");2->e.b("star");3->!e.b("inbox")&&d==today;4->!e.b("inbox")&&d<today;5->e.freq!=0;else->true
+ TaskTools()
+ val groups=rows.filter{(e,_)->taskList==""||e.str("list")==taskList}.filter{(e,d)->(filter==2||e.done(d)==(filter==1))&&when(group){
+  1->e.b("inbox");2->e.b("star");3->!e.b("inbox")&&d==today;4->!e.b("inbox")&&d<today;5->e.freq!=0;6->focusToday(e,d);7->e.b("habit");else->true
  }}.groupBy{(e,d)->when{
   e.b("inbox")->"Inbox";sort->categories[e.cat];d<today->if(e.done(d))"Completed earlier" else "Overdue";d==today->"Today";d==today.plusDays(1)->"Tomorrow";d<=today.plusDays(7)->"Next 7 days";else->"Later"
  }}
  if(groups.isEmpty())Empty("All clear","Add a task or change filters")
  groups.forEach{(label,list)->
   Row(M.fillMaxWidth().padding(vertical=8.dp)){T(label,17,m=M.weight(1f));small(list.size.toString())}
-  list.forEachIndexed{i,(e,d)->Entry(e,d,i,list.size,true)}
+  val ordered=list.sortedWith(compareBy({it.first.num("rank",100000)},{-it.first.num("priority")}))
+  val order=ordered.map{it.first}
+  ordered.forEachIndexed{i,(e,d)->key(e.id,d){
+   Box(if(e.b("google"))M else TaskDrag(e,d,order)){Entry(e,d,i,list.size,true)}
+  }}
  }
 }

@@ -57,7 +57,7 @@ class Palette(private val c:Context,p:J,val dark:Boolean){
  val ink=if(!dark)accent else if(wall)Color(c.getColor(android.R.color.system_accent1_100)) else mix(a,Color.White,.45f)
  val muted=hex(if(dark)"c1c7ce" else "474c55")
  val red=hex(if(dark)"ffb4ab" else "a22727")
- val tones=(if(dark)listOf("a9cdf9","b9dfa1","f4afce","8edbd5","ffcf89","d9bfff") else listOf("335fa4","3e7027","a03967","10746e","915000","623c94")).map(::hex)
+ val tones=(if(dark)listOf("a9cdf9","b9dfa1","f4afce","8edbd5","ffcf89","d9bfff") else listOf("335fa4","3e7027","a03967","10746e","915000","623c94")).mapIndexed{i,s->if(p.str("tone"+i).matches(Regex("[0-9a-fA-F]{6}")))hex(p.str("tone"+i)) else hex(s)}
 }
 val palette=staticCompositionLocalOf<Palette>{error("Missing colors")}
 val C:Palette @Composable get()=palette.current
@@ -69,7 +69,7 @@ val compact:Boolean @Composable get()=compactWindow.current
  return this.then(if(name.isBlank())M else M.semantics{contentDescription=name}).clickable(role=Role.Button){app.buzz(name=="Save");block()}
 }
 @Composable fun T(s:String,n:Int=15,color:Color=C.fg,m:Modifier=M,lines:Int=2,bold:Boolean=true){
- Text(s,m,color=color,fontSize=n.sp,lineHeight=(n*1.3f).sp,fontWeight=if(bold)FontWeight.Bold else FontWeight.Medium,
+ Text(if(planner.current.pref.b("ar"))arabic(s) else s,m,color=color,fontSize=n.sp,lineHeight=(n*1.3f).sp,fontWeight=if(bold)FontWeight.Bold else FontWeight.Medium,
   letterSpacing=(when{n>=22->-.065f;n>=19->-.045f;else->-.02f}).em,maxLines=lines,overflow=TextOverflow.Ellipsis,fontFamily=FontFamily.Default)
 }
 @Composable fun small(s:String,m:Modifier=M,color:Color=C.muted)=T(s,13,color,m,3,false)
