@@ -18,6 +18,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
+import androidx.compose.foundation.selection.*
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -108,19 +109,24 @@ import org.json.JSONArray
  }
 }
 @Composable fun Planner.Nav(){
- val pos by animateFloatAsState(tab.toFloat(),tween(ms(285),easing=CubicBezierEasing(.22f,.7f,.18f,1f)),label="runner")
- BoxWithConstraints(M.fillMaxWidth().background(C.dock).navigationBarsPadding().padding(top=9.dp,bottom=10.dp)){
-  Box(M.offset(x=maxWidth*((pos+.5f)/4f)-29.dp).size(58.dp,32.dp).background(C.nav,round))
-  Row{
+ Box(M.fillMaxWidth().background(C.dock).navigationBarsPadding()){
+  Row(M.fillMaxWidth().selectableGroup()){
    listOf("Calendar","Agenda","Tasks","Menu").forEachIndexed{i,s->
-    Column(M.weight(1f).press{tab=i;reset++},horizontalAlignment=Alignment.CenterHorizontally){
-     val f by animateFloatAsState(if(tab==i)1f else 0f,tween(ms(170)),label="fill")
-     val scale by animateFloatAsState(if(tab==i)1f else 0f,tween(ms(230)),label="icon size")
-     Box(M.size(58.dp,32.dp),Alignment.Center){
-      IconPath(listOf("calendar","agenda","task","menu")[i],C.muted,24,M.alpha(1-f).scale(1-.2f*scale))
-      IconPath("filled"+i,C.accent,24,M.alpha(f).scale(.8f+.25f*scale),true)
+    val active=tab==i
+    Column(M.weight(1f).selectable(selected=active,role=Role.Tab,onClick={
+     if(!active)buzz()
+     tab=i;reset++
+    }).padding(top=11.dp,bottom=10.dp),horizontalAlignment=Alignment.CenterHorizontally){
+     Box(M.size(56.dp,32.dp),Alignment.Center){
+      if(active){
+       val width=remember{Animatable(if(still)1f else .2f)}
+       LaunchedEffect(Unit){width.animateTo(1f,tween(ms(240),easing=LinearOutSlowInEasing))}
+       Box(M.fillMaxHeight().fillMaxWidth(width.value).background(C.nav,round))
+      }
+      IconPath(if(active)"filled"+i else listOf("calendar","agenda","task","menu")[i],
+       if(active)C.fg else C.muted,25,fill=active)
      }
-     gap(4);T(s,12,if(i==tab)C.fg else C.muted)
+     gap(4);T(s,13,if(active)C.fg else C.muted,lines=1)
     }
    }
   }
@@ -129,7 +135,7 @@ import org.json.JSONArray
 @Composable fun Planner.Controls(mini:Boolean){
  val d=if(tab==2)today else date
  val plans=on(d)
- val e=plans.firstOrNull{!it.done(d)&&!it.all&&(d!=today||it.end>LocalTime.now().toSecondOfDay()/60)}
+ val e=plans.firstOrNull{!it.done(d)&&!it.all&&(d!=today||it.end>nowMinute)}
  Row(M.fillMaxWidth().padding(horizontal=15.dp,vertical=if(compact)6.dp else 10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
   Column(M.weight(1f).press{when{tab==2->{tab=0;visit(today)};e!=null->details(e,d);else->open("free")}}){
    if(e!=null&&tab!=2){T(d.short+" · "+time(e.time),12,C.muted,lines=1);T(e.title,15,lines=1)}
@@ -171,7 +177,9 @@ import org.json.JSONArray
 @Composable fun Planner.Grid(days:List<Day>, fold:MonthFold?=null){
  DisposableEffect(days){onDispose{days.forEach{cells.remove(it)}}}
  val height=when(pref.num("density")){1->46;2->60;else->51}
- val rowHeight=if(dual)height.dp else if(compact)39.dp else 43.dp
+ val fontScale=LocalDensity.current.fontScale
+ val rowHeight=maxOf(if(dual)height.dp else if(compact)39.dp else 43.dp,
+  ((if(dual)36 else 21)*fontScale+12).dp)
  val week=days.indexOf(date).coerceAtLeast(0)/7
  val rows=days.size/7
  val extent=with(LocalDensity.current){rowHeight.roundToPx()*(rows-1)}
@@ -192,8 +200,8 @@ import org.json.JSONArray
      val progress by animateFloatAsState(if(a)1f else 0f,tween(ms(190)),label="date")
      val size by animateFloatAsState(if(a||d==today)1f else 0f,tween(ms(230)),label="day scale")
      val h=if(dual)hijri(d) else null
-     val ink=if(a)C.on else if(d==today)C.accent else if(wknd(d))C.tones[2] else C.fg
-     Box(M.weight(1f).then(dayDrag(d)).height(rowHeight).alpha(if(mode==0&&d.month!=date.month).35f else 1f).press(d.full){
+     val ink=mix(if(d==today)C.accent else if(wknd(d))C.tones[2] else C.fg,C.on,progress)
+     Box(M.weight(1f).then(dayDrag(d)).height(rowHeight).semantics{selected=a}.alpha(if(!a&&d!=today&&mode==0&&d.month!=date.month).48f else 1f).press(d.full){
       if(a&&mode==0)visit(d,2) else if(mode==0&&d.month==date.month)date=d else visit(d)
      },Alignment.Center){
       Box(M.width(if(dual)34.dp else 30.dp).height(rowHeight-4.dp).scale(.78f+.22f*size).background(C.accent.copy(alpha=maxOf(if(d==dragDay).35f else 0f,progress)),round).then(if(d==today&&!a)M.border(1.5.dp,C.accent,round) else M))

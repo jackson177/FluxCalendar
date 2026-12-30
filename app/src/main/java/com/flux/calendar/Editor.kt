@@ -50,8 +50,8 @@ import org.json.JSONArray
    }}
    if(!e.task)Column(M.weight(1f)){Label("Minutes");Field(e.str("len"),"Minutes"){if(it.length<5&&it.all(Char::isDigit))put("len",it)}}
   }
-  val conflicts=schedule.intervals(e.day,e.id).filter{it.first<e.end&&it.second>e.time}
-  if(!e.task&&conflicts.isNotEmpty())small("Overlaps "+conflicts.joinToString{it.third},color=C.red)
+  val conflicts=schedule.conflicts(e)
+  if(!e.task&&conflicts.isNotEmpty())small("Overlaps "+conflicts.joinToString(),color=C.red)
  }
  Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
   Box(M.weight(1f)){Drop("Calendar",categories.take(5),e.cat){put("cat",it)}}

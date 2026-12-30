@@ -1,15 +1,22 @@
 # Flux Calendar
 
-An offline Android planner with calendar, agenda and task views, recurring events, free time and local backups. System colors follow Flux Weather. All dates and times are local to the device.
+An Android planner that works offline with calendar, agenda and task views, recurring events, free time and local backups. System colors follow Flux Weather. All dates and times are local to the device.
 
 Open in Android Studio with SDK 35 and JDK 17, or use Gradle 8.9 to run `gradle assembleDebug`. Run `gradle testDebugUnitTest` for the Kotlin model and import tests.
 
-The app uses Kotlin, Jetpack Compose, Room, and Preferences DataStore. On first launch after upgrading, a read-only importer checks the old private local storage for events, settings and profile data. It requests no Internet permission. Back up local items from Menu before clearing app storage or uninstalling.
+The app uses Kotlin, Jetpack Compose, Room, and Preferences DataStore. On first launch after upgrading, a read-only importer checks the old private local storage for events, settings and profile data. Local planning works without a network connection. The optional services below use the internet. Back up local items from Menu before clearing app storage or uninstalling.
+
+## Connected features and privacy
+
+- Calendar subscriptions fetch events from the HTTPS feed addresses you add. Treat private subscription links like passwords.
+- Weather sends the configured latitude and longitude to Open-Meteo when enabled.
+- Connecting Google Tasks lets the app fetch tasks and update their completion status. Contact birthdays are read from the device with permission.
+- The optional Gemini assistant sends your request and the selected day’s event titles, times and free blocks to Google when you tap Summarize or Suggest time. The API key stays in memory for that sheet.
 
 ## Android features
 
 - Month, week, day and year, 31-day agenda, tasks and recurring series with exceptions.
-- Optional read-only device calendars for the previous 30 days and next 365 days, up to 2,000 entries. No Google login or network access. Copying a local occurrence to a different calendar opens Android's confirmation screen.
+- Optional read-only device calendars for the previous 30 days and next 365 days, up to 2,000 entries. Reading device calendars needs no separate Google login or internet connection. Copying a local occurrence to a different calendar opens Android's confirmation screen.
 - Local notifications use inexact Android alarms. Android battery management can delay delivery. All-day reminders use 9 am. Repeating monthly events skip shorter months and Feb 29 birthdays use leap years.
 - Flux agenda widget shows two upcoming local items from the next seven days. Profile photos and device events are excluded from backup. The backup text contains private event data, so keep it somewhere safe.
 - Wallpaper palette on Android 12+, optional static colors, light, dark, OLED and system themes.

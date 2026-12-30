@@ -86,9 +86,7 @@ class Reminders:BroadcastReceiver(){
    val zone=ZoneId.systemDefault()
    for(e in JSONArray(p.getString("list","[]")).rows()){
     val first=maxOf(e.day,Day.now().minusDays(1))
-    for(n in 0..when(e.freq){0->0;5->3000;4->192;else->21}){
-     val d=first.plusDays(n.toLong())
-     if(!e.matchesDate(d)||e.done(d))continue
+    for(d in e.reminderDates(first)){
      val start=d.atStartOfDay().plusMinutes(e.time.toLong()).atZone(zone).toInstant().toEpochMilli()
      val at=start-e.num("lead")*60000L
      if(at>now){next=minOf(next,at);break}

@@ -101,8 +101,8 @@ val compact:Boolean @Composable get()=compactWindow.current
  Row(M.fillMaxWidth().background(C.card,round).padding(4.dp),horizontalArrangement=Arrangement.spacedBy(4.dp)){
   labels.forEachIndexed{i,s->
    val shape=RoundedCornerShape(if(i==0)25.dp else 8.dp,if(i==labels.lastIndex)25.dp else 8.dp,if(i==labels.lastIndex)25.dp else 8.dp,if(i==0)25.dp else 8.dp)
-   val selected=i==choice
-   Box(M.weight(1f).heightIn(min=if(compact)41.dp else 43.dp).clip(shape).background(if(selected)C.accent else C.raised).press{action(i)},Alignment.Center){T(s,14,if(selected)C.on else C.fg,lines=1)}
+   val active=i==choice
+   Box(M.weight(1f).heightIn(min=if(compact)41.dp else 43.dp).clip(shape).background(if(active)C.accent else C.raised).semantics{selected=active}.press{action(i)},Alignment.Center){T(s,14,if(active)C.on else C.fg,lines=1)}
   }
  }
 }

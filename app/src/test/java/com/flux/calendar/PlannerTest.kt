@@ -48,3 +48,32 @@ class NewFeaturesTest {
   assertEquals(prayers.sorted(),prayers)
  }
 }
+
+class ReleasePlannerTest {
+ @Test fun remindersContinueAfterExceptions(){
+  val d=Day.parse("2026-12-31")
+  val e=blank(d).put("freq",3)
+  repeat(8){e.toggle(if(it%2==0)"skip" else "done",d.plusWeeks(it.toLong()).toString())}
+  assertEquals(d.plusWeeks(8),e.reminderDates(d).first())
+  e.put("until",d.plusWeeks(7).toString())
+  assertNull(e.reminderDates(d).firstOrNull())
+  assertNull(blank(d).reminderDates(d.plusDays(1)).firstOrNull())
+ }
+ @Test fun remindersKeepOriginalMonthDay(){
+  val e=blank(Day.parse("2024-02-29")).put("freq",5)
+  assertEquals(Day.parse("2028-02-29"),e.reminderDates(Day.parse("2025-01-01")).first())
+  val monthly=blank(Day.parse("2026-01-31")).put("freq",4)
+  assertEquals(listOf("2026-03-31","2026-05-31"),monthly.reminderDates(Day.parse("2026-02-01")).take(2).map{it.toString()}.toList())
+ }
+ @Test fun overnightAndTravelConflicts(){
+  val d=Day.parse("2026-12-31")
+  val next=blank(d.plusDays(1)).put("name","Train").put("time",15).put("travel",45)
+  val late=blank(d).put("name","Dinner").put("time",1380).put("len",30)
+  val s=Schedule(listOf(next,late),J().put("from",22).put("to",24))
+  assertTrue(s.conflicts(late).isEmpty())
+  assertEquals(listOf(1320 to 1380),s.slots(d))
+  assertEquals(listOf("Train"),s.conflicts(late.copyJ().put("len",90)))
+  val other=blank(d).put("name","Taxi").put("time",1410).put("len",15)
+  assertEquals(listOf("Taxi"),Schedule(listOf(other),J()).conflicts(next))
+ }
+}

@@ -243,7 +243,7 @@ fun Planner.gridDates(first:Day):List<Day>{
  Title("My tasks"){Chip(if(sort)"Calendar" else "Due date","filter",tag=true){sort=!sort}}
  TaskTools()
  val groups=rows.filter{(e,_)->taskList==""||e.str("list")==taskList}.filter{(e,d)->(filter==2||e.done(d)==(filter==1))&&when(group){
-  1->e.b("inbox");2->e.b("star");3->!e.b("inbox")&&d==today;4->!e.b("inbox")&&d<today;5->e.freq!=0;6->focusToday(e,d);7->e.b("habit");else->true
+  1->e.b("inbox");2->e.b("star");3->!e.b("inbox")&&d==today;4->!e.b("inbox")&&!e.done(d)&&d<today;5->e.freq!=0;6->focusToday(e,d);7->e.b("habit");else->true
  }}.groupBy{(e,d)->when{
   e.b("inbox")->"Inbox";sort->categories[e.cat];d<today->if(e.done(d))"Completed earlier" else "Overdue";d==today->"Today";d==today.plusDays(1)->"Tomorrow";d<=today.plusDays(7)->"Next 7 days";else->"Later"
  }}

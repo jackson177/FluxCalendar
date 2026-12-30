@@ -60,6 +60,32 @@ fun J.matchesDate(d:Day):Boolean{
   else->false
  }
 }
+// Jump between candidate dates instead of expiring after a fixed look-ahead.
+fun J.reminderDates(from:Day):Sequence<Day> = sequence {
+ if(b("inbox"))return@sequence
+ val anchor=day
+ val stop=str("until").takeIf{it.isNotEmpty()}?.let{Day.parse(it)} ?: Day.MAX
+ val completed=values("done").toHashSet()
+ var d=maxOf(anchor,from)
+ if(freq==3)d=d.with(java.time.temporal.TemporalAdjusters.nextOrSame(anchor.dayOfWeek))
+ while(d<=stop){
+  if(matchesDate(d)&&d.toString() !in completed)yield(d)
+  d=when(freq){
+   1,2->d.plusDays(1)
+   3->d.plusWeeks(1)
+   4,5->{
+    // Keep the original day, even after February or a short month.
+    var month=YearMonth.from(d)
+    if(freq==5)month=month.withMonth(anchor.monthValue)
+    if(month<YearMonth.from(d)||month==YearMonth.from(d)&&anchor.dayOfMonth<=d.dayOfMonth)
+     month=month.plusMonths(if(freq==4)1L else 12L)
+    while(!month.isValidDay(anchor.dayOfMonth))month=month.plusMonths(if(freq==4)1L else 12L)
+    month.atDay(anchor.dayOfMonth)
+   }
+   else->return@sequence
+  }
+ }
+}
 fun JSONArray.rows()=List(length()){getJSONObject(it)}
 fun verified(raw:String)=JSONArray(raw).rows().onEach{
  require(it.id.matches(Regex("[a-z0-9]{1,50}")) && it.title.isNotBlank() && it.day.year in 1901..2199 && it.cat in 0..4 && it.freq in 0..5 && it.time in 0..1439 && it.num("len") in 1..1440)
@@ -76,12 +102,20 @@ class Schedule(items:List<J>,val pref:J){
  fun on(d:Day)=cache.getOrPut(d){
   (singles[d.toString()].orEmpty()+series).filter{it.matchesDate(d)}.sortedBy{if(it.all)-1 else it.time}
  }
- fun intervals(d:Day,ignore:String="")=listOf(d.minusDays(1),d).flatMap{date->
-  on(date).filter{!it.task&&it.id!=ignore}.map{
-   val start=(if(it.all)0 else it.time)-(if(date==d)0 else 1440)
-   Triple(start-it.travel(),start+if(it.all)1440 else it.num("len"),it.title)
-  }.filter{it.second>0}
+ // Minutes relative to d. Travel can start the evening before an event.
+ private fun occupied(d:Day,ignore:String,days:Int)=(-1..days).flatMap{offset->
+  on(d.plusDays(offset.toLong())).filter{!it.task&&it.id!=ignore}.map{
+   val start=(if(it.all)0 else it.time)+offset*1440
+   Triple(start-if(it.all)0 else it.travel(),start+if(it.all)1440 else it.num("len"),it.title)
+  }
  }.sortedBy{it.first}
+ fun intervals(d:Day,ignore:String="")=occupied(d,ignore,1).filter{it.second>0&&it.first<1440}
+ fun conflicts(e:J):List<String>{
+  if(e.task||e.all||e.num("len") !in 1..1440)return emptyList()
+  val begin=e.time-e.travel()
+  return occupied(e.day,e.id,if(e.end>1440)2 else 1)
+   .filter{it.first<e.end&&it.second>begin}.map{it.third}.distinct()
+ }
  fun slots(d:Day)=buildList<Pair<Int,Int>>{
   var p=pref.num("from",9)*60
   val stop=pref.num("to",18)*60
