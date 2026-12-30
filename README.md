@@ -1,5 +1,7 @@
 # Flux Calendar
 
+[**Download Flux Calendar 2.0.2 APK**](https://github.com/jackson177/FluxCalendar/releases/download/v2.0.2/FluxCalendar-2.0.2.apk) · [Release notes](https://github.com/jackson177/FluxCalendar/releases/tag/v2.0.2)
+
 **Android 8.0+ · Version 2.0.2** · [Builds](https://github.com/jackson177/FluxCalendar/actions/workflows/build.yml) · [Report an issue](https://github.com/jackson177/FluxCalendar/issues)
 
 Plan your week, find free time and track tasks in one place. Events and tasks work offline without an account. Switch between month, week, day and year views, or follow the next 31 days in Agenda.
@@ -30,7 +32,7 @@ Captured on Android 15 with sample data. Select any image to see it at full size
 
 ## Install
 
-Open a successful [Android build](https://github.com/jackson177/FluxCalendar/actions/workflows/build.yml) on `main` while signed in to GitHub. Download **FluxCalendar-signed** from Artifacts, extract the ZIP and open `FluxCalendar.apk` on your phone.
+[Download the signed APK](https://github.com/jackson177/FluxCalendar/releases/download/v2.0.2/FluxCalendar-2.0.2.apk) and open it on your Android phone. You can install it over an earlier version signed with the same key.
 
 Back up local items from Menu before uninstalling or clearing app storage. The first launch after upgrading checks older local storage for events, settings and profile data.
 
