@@ -1,0 +1,41 @@
+name: Publish Flux Calendar 2.0.2
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-2.0.2.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch the signed Android 15 tested build
+        uses: actions/download-artifact@v4
+        with:
+          run-id: 52837413799
+          name: FluxCalendar-signed
+          github-token: ${{ github.token }}
+      - name: Verify and publish the signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          echo '61866adfccec65cd7c96dc635b3e826dd6dcd5e54d5928163e274a33658b4935  FluxCalendar.apk' | sha256sum -c -
+          mv FluxCalendar.apk FluxCalendar-2.0.2.apk
+          sha256sum FluxCalendar-2.0.2.apk > SHA256SUMS
+          cat > notes.md <<'NOTES'
+          Download **FluxCalendar-2.0.2.apk** under Assets to install on Android 8.0 or newer.
+
+          - The navigation pill expands from the center and date rows adapt to larger system fonts.
+          - Conflict warnings include overnight appointments and travel time.
+          - Recurring reminders continue after skipped dates and short months.
+          - Completed tasks stay out of the Overdue filter.
+
+          [Build and Android 15 upgrade tests](https://github.com/jackson177/FluxCalendar/actions/runs/52837413799)
+          NOTES
+          gh release create v2.0.2 FluxCalendar-2.0.2.apk SHA256SUMS \
+            --target b4ccea6c1565a5a47cafc1c180048f4bc0ea44f6 \
+            --title 'Flux Calendar 2.0.2' --notes-file notes.md
